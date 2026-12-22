@@ -6,6 +6,7 @@ import styles from '../admin.module.css'
 import ExportButton from '@/components/ExportButton'
 import { createUserAccount, resetUserPassword, setUserActive, updateUserRole } from '@/actions/admin'
 import { useT } from '@/i18n/client'
+import { notify } from '@/components/Toast'
 
 export interface AdminUserRow {
     id: string
@@ -59,10 +60,10 @@ export default function UsersClient({ users, currentUserId, departments, program
         setBusy(key)
         try {
             const result = await action()
-            if (result.error) alert(t(result.error))
+            if (result.error) notify.error(t(result.error))
             else router.refresh()
         } catch {
-            alert(t('Something went wrong. Please try again.'))
+            notify.error(t('Something went wrong. Please try again.'))
         } finally {
             setBusy(null)
         }
@@ -88,7 +89,7 @@ export default function UsersClient({ users, currentUserId, departments, program
         setBusy(u.id)
         const result = await resetUserPassword(u.id).catch(() => ({ error: 'Something went wrong. Please try again.' } as { error: string; password?: string; militaryId?: string }))
         setBusy(null)
-        if (result.error) alert(t(result.error))
+        if (result.error) notify.error(t(result.error))
         else if (result.password) {
             setCopied(false)
             setCredential({ title: t('New password for {name}', { name: u.fullName || u.militaryId }), militaryId: result.militaryId, password: result.password })

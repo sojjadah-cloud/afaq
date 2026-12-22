@@ -8,6 +8,7 @@ import AdminNav from '@/components/AdminNav'
 import ExportButton from '@/components/ExportButton'
 import { useT, useLang } from '@/i18n/client'
 import { formatDay, Lang } from '@/i18n/core'
+import { notify } from '@/components/Toast'
 
 interface Booking {
     id: string
@@ -73,7 +74,7 @@ export default function BookingsClient({ initialBookings, today }: BookingsClien
         const run = action === 'approve' ? approveBooking : action === 'reject' ? rejectBooking : cancelBooking
         const result = await run(booking.id).catch(() => ({ error: 'Something went wrong. Please try again.' }))
         setLoading(null)
-        if ('error' in result && result.error) alert(t(result.error))
+        if ('error' in result && result.error) notify.error(t(result.error))
         router.refresh()
     }
 

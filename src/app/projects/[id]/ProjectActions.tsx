@@ -11,6 +11,7 @@ import { useRouter } from 'next/navigation'
 import MarkdownEditor from '@/components/MarkdownEditor'
 import { compressImage } from '@/lib/image-compression'
 import { useT } from '@/i18n/client'
+import { notify } from '@/components/Toast'
 
 interface ApprovedMember {
     userId: string
@@ -72,21 +73,22 @@ export default function ProjectActions({
     async function handleJoin() {
         if (!confirm(t('Request to join this project?'))) return
         const result: { error?: string } = await joinProject(projectId).catch(() => ({ error: 'Something went wrong. Please try again.' }))
-        alert(result?.error ? t(result.error) : t('Request sent!'))
+        if (result?.error) notify.error(t(result.error)); else notify.success(t('Request sent!'))
         router.refresh()
     }
 
     async function handleApprove(userId: string) {
-        await approveMember(projectId, userId)
+        const result: { error?: string } = await approveMember(projectId, userId).catch(() => ({ error: 'Something went wrong. Please try again.' }))
+        if (result?.error) notify.error(t(result.error))
         router.refresh()
     }
 
     async function handleRequestApproval() {
         if (!confirm(t('Submit this project for admin approval? Once submitted, you cannot make changes until approved.'))) return
         setLoading('approval')
-        const result = await requestApproval(projectId)
-        if (result.error) alert(t(result.error))
-        else alert(t('Project submitted for approval!'))
+        const result: { error?: string } = await requestApproval(projectId).catch(() => ({ error: 'Something went wrong. Please try again.' }))
+        if (result.error) notify.error(t(result.error))
+        else notify.success(t('Project submitted for approval!'))
         setLoading(null)
         router.refresh()
     }
@@ -94,9 +96,9 @@ export default function ProjectActions({
     async function handleRequestCompletion() {
         if (!confirm(t('Request to mark this project as complete? An admin will review and finalize.'))) return
         setLoading('completion')
-        const result = await requestCompletion(projectId)
-        if (result.error) alert(t(result.error))
-        else alert(t('Completion request submitted!'))
+        const result: { error?: string } = await requestCompletion(projectId).catch(() => ({ error: 'Something went wrong. Please try again.' }))
+        if (result.error) notify.error(t(result.error))
+        else notify.success(t('Completion request submitted!'))
         setLoading(null)
         router.refresh()
     }
@@ -104,10 +106,10 @@ export default function ProjectActions({
     async function handleTransferOwnership(newOwnerId: string) {
         if (!confirm(t('Are you sure you want to transfer ownership? You will become a regular member.'))) return
         setLoading('transfer')
-        const result = await transferOwnership(projectId, newOwnerId)
-        if (result.error) alert(t(result.error))
+        const result: { error?: string } = await transferOwnership(projectId, newOwnerId).catch(() => ({ error: 'Something went wrong. Please try again.' }))
+        if (result.error) notify.error(t(result.error))
         else {
-            alert(t('Ownership transferred successfully!'))
+            notify.success(t('Ownership transferred successfully!'))
             setShowTransfer(false)
         }
         setLoading(null)
@@ -127,14 +129,14 @@ export default function ProjectActions({
 
             const result = await addAttachment(projectId, formData)
             if (result?.error) {
-                alert(t(result.error))
+                notify.error(t(result.error))
                 return
             }
             setFileName('')
             router.refresh()
         } catch (error) {
             console.error('Upload failed', error)
-            alert(t('Upload failed'))
+            notify.error(t('Upload failed'))
         } finally {
             setIsUploading(false)
         }
@@ -151,7 +153,7 @@ export default function ProjectActions({
         setLoading('delete')
         const result = await deleteProject(projectId)
         if (result.error) {
-            alert(t(result.error))
+            notify.error(t(result.error))
             setLoading(null)
             return
         }
@@ -264,11 +266,16 @@ export default function ProjectActions({
                                 <form onSubmit={async (e) => {
                                     // Not a form action: those reset the form, losing edits when the save fails.
                                     e.preventDefault()
-                                    const result = await editProject(projectId, new FormData(e.currentTarget))
+                                    if (loading === 'edit') return
+                                    setLoading('edit')
+                                    const result: { error?: string } = await editProject(projectId, new FormData(e.currentTarget))
+                                        .catch(() => ({ error: 'Something went wrong. Please try again.' }))
+                                    setLoading(null)
                                     if (result?.error) {
-                                        alert(t(result.error))
+                                        notify.error(t(result.error))
                                     } else {
                                         setIsEditing(false)
+                                        router.refresh()
                                     }
                                 }} className={styles.editForm}>
                                     <button
@@ -324,8 +331,8 @@ export default function ProjectActions({
                                             maxWords={1000}
                                         />
                                     </div>
-                                    <button type="submit" className={styles.saveBtn}>
-                                        <i className="fa-solid fa-save" aria-hidden="true"></i> {t('Save Changes')}
+                                    <button type="submit" className={styles.saveBtn} disabled={loading === 'edit'}>
+                                        <i className="fa-solid fa-save" aria-hidden="true"></i> {loading === 'edit' ? t('Saving...') : t('Save Changes')}
                                     </button>
                                 </form>
                             </div>

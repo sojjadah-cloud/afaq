@@ -6,6 +6,7 @@ import { saveCourse, deleteCourse } from '@/actions/courses'
 import { COURSE_FIELDS, COURSE_FIELD_KEYS, COURSE_KINDS, CourseField, parseVideo } from '@/lib/courses'
 import { useT } from '@/i18n/client'
 import styles from './courses.module.css'
+import { notify } from '@/components/Toast'
 
 export interface CourseFormValues {
     id?: string
@@ -132,7 +133,7 @@ export function ManageCourse({ course }: { course: CourseFormValues & { id: stri
         const result = await deleteCourse(course.id).catch(() => ({ error: 'Something went wrong. Please try again.' }))
         setBusy(false)
         if ('error' in result && result.error) {
-            alert(t(result.error))
+            notify.error(t(result.error))
             return
         }
         router.push(`/courses/field/${String(course.field || '').toLowerCase()}`)

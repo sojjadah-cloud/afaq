@@ -31,7 +31,7 @@
 }
 
 .backLink:hover {
-    color: var(--gold);
+    color: var(--gold-text);
 }
 
 .titleSection {
@@ -89,7 +89,7 @@
 }
 
 .metaItem i {
-    color: var(--gold);
+    color: var(--gold-text);
 }
 
 .grid {
@@ -133,7 +133,7 @@
     display: block;
     width: 6px;
     height: 24px;
-    background: var(--gold);
+    background: var(--gold-text);
     border-radius: 3px;
 }
 
@@ -269,7 +269,7 @@
 
 .joinBtn:disabled {
     background: #e2e8f0;
-    color: #a0aec0;
+    color: var(--muted);
     cursor: not-allowed;
     box-shadow: none;
 }
@@ -342,7 +342,7 @@
     background: transparent;
     border: none;
     font-size: 1.5rem;
-    color: #a0aec0;
+    color: var(--muted);
     cursor: pointer;
     width: 36px;
     height: 36px;
@@ -680,11 +680,11 @@
 
 .fileLink i:last-child {
     font-size: 0.95rem;
-    color: #94a3b8;
+    color: var(--muted);
 }
 
 .fileLink:hover {
-    color: var(--gold);
+    color: var(--gold-text);
 }
 
 /* Team Member Styles (Restored) */
@@ -701,7 +701,7 @@
 }
 
 .empty {
-    color: #a0aec0;
+    color: var(--muted);
     font-style: italic;
     font-size: 0.95rem;
     padding: 0.5rem 0;
@@ -874,7 +874,7 @@
     padding: 0.6rem 1.2rem;
     border: none;
     border-radius: 10px;
-    background: var(--gold);
+    background: var(--gold-text);
     color: white;
     font: inherit;
     font-weight: 700;
@@ -961,7 +961,7 @@
 }
 
 .timelineHead time {
-    color: #94a3b8;
+    color: var(--muted);
     font-size: 0.8rem;
 }
 

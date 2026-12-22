@@ -58,7 +58,7 @@
 }
 
 .createBtn {
-  background: var(--gold);
+  background: var(--gold-text);
   color: white;
   padding: 0.6rem 1.3rem;
   font-size: 0.9rem;
@@ -137,7 +137,7 @@
 
 .statusIcon i {
   font-size: 30px;
-  color: var(--gold);
+  color: var(--gold-text);
   transition: color 0.3s;
 }
 
@@ -329,7 +329,7 @@
 }
 
 .submitBtn {
-  background: var(--gold);
+  background: var(--gold-text);
   color: white;
   box-shadow: 0 4px 12px rgba(147, 128, 41, 0.3);
 }
@@ -384,7 +384,7 @@
   height: 32px;
   flex-shrink: 0;
   border-radius: 50%;
-  background: var(--gold);
+  background: var(--gold-text);
   color: white;
   font-weight: 700;
   display: flex;
@@ -448,7 +448,7 @@
 
 .dropZone > i {
   font-size: 1.8rem;
-  color: var(--gold);
+  color: var(--gold-text);
   margin-bottom: 0.25rem;
 }
 

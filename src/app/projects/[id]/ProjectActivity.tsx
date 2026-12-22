@@ -6,6 +6,7 @@ import { addProjectUpdate, assignSupervisor } from '@/actions/projects'
 import styles from './page.module.css'
 import { useT, useLang } from '@/i18n/client'
 import { localeOf, Lang } from '@/i18n/core'
+import { notify } from '@/components/Toast'
 
 export interface ActivityItem {
     id: string
@@ -161,7 +162,7 @@ export function SupervisorPicker({ projectId, current, staff }: { projectId: str
         setBusy(true)
         const result = await assignSupervisor(projectId, value).catch(() => ({ error: 'Something went wrong. Please try again.' }))
         setBusy(false)
-        if ('error' in result && result.error) alert(t(result.error))
+        if ('error' in result && result.error) notify.error(t(result.error))
         router.refresh()
     }
 

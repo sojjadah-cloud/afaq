@@ -105,7 +105,7 @@
     display: flex;
     justify-content: center;
     gap: 1rem;
-    color: #94a3b8;
+    color: var(--muted);
     font-size: 0.8rem;
 }
 
@@ -129,7 +129,7 @@
 
 .emptyState i {
     font-size: 4rem;
-    color: #cbd5e0;
+    color: var(--muted);
     margin-bottom: 1rem;
 }
 
@@ -235,7 +235,7 @@
 }
 
 .topicMeta {
-    color: #94a3b8;
+    color: var(--muted);
     font-size: 0.8rem;
     display: flex;
     gap: 1rem;

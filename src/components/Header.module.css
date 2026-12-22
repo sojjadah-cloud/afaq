@@ -1,5 +1,5 @@
 .header {
-    background-color: var(--gold);
+    background-color: var(--gold-text);
     padding: 1rem 2rem;
     color: white;
     display: flex;
@@ -65,7 +65,7 @@
     width: 32px;
     height: 32px;
     background: white;
-    color: var(--gold);
+    color: var(--gold-text);
     border-radius: 50%;
     display: flex;
     align-items: center;
@@ -130,7 +130,7 @@
     margin-inline-end: 1rem;
     padding: 0.5rem 1rem;
     background: white;
-    color: var(--gold);
+    color: var(--gold-text);
     border: 1px solid white;
     border-radius: 6px;
     font-size: 0.9rem;

@@ -34,7 +34,7 @@ export default function RegisterPage() {
 
     useEffect(() => {
         async function loadData() {
-            const data = await getDepartmentsAndProgrammes()
+            const data = await getDepartmentsAndProgrammes().catch(() => ({ departments: [], programmes: [] }))
             setDepartments(data.departments as Department[])
             setProgrammes(data.programmes as Programme[])
         }
@@ -55,7 +55,7 @@ export default function RegisterPage() {
         setLoading(true)
 
         const formData = new FormData(e.currentTarget)
-        const result = await registerUser(formData)
+        const result = await registerUser(formData).catch(() => ({ error: 'Something went wrong. Please try again.' }))
 
         if (result?.error) {
             setError(t(result.error))

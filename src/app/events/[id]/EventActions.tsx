@@ -6,6 +6,7 @@ import styles from './page.module.css'
 import { useRouter } from 'next/navigation'
 import { EVENT_STATUS_LABELS, EventStatus } from '@/lib/eventStatus'
 import { useT } from '@/i18n/client'
+import { notify } from '@/components/Toast'
 
 export default function EventActions({
     eventId,
@@ -31,7 +32,7 @@ export default function EventActions({
         setIsLoading(true)
         const result = await registerForEvent(eventId).catch(() => ({ error: 'Something went wrong. Please try again.' }))
         if ('error' in result && result.error) {
-            alert(t(result.error))
+            notify.error(t(result.error))
         }
         setIsLoading(false)
         router.refresh()
@@ -42,7 +43,7 @@ export default function EventActions({
         setIsLoading(true)
         const result = await cancelRegistration(eventId).catch(() => ({ error: 'Something went wrong. Please try again.' }))
         if ('error' in result && result.error) {
-            alert(t(result.error))
+            notify.error(t(result.error))
         }
         setIsLoading(false)
         router.refresh()

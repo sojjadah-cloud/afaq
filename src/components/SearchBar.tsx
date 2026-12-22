@@ -43,6 +43,8 @@ export default function SearchBar() {
     // Debounced search; only the newest request may update the results.
     useEffect(() => {
         if (query.trim().length < 2) {
+            // Drop any request still in flight so it cannot reopen stale results.
+            latest.current++
             setResults([])
             setIsOpen(false)
             return

@@ -28,7 +28,7 @@
 }
 
 .nav a i {
-    color: var(--gold);
+    color: var(--gold-text);
 }
 
 .nav a:hover {

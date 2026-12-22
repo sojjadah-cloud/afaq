@@ -4,6 +4,10 @@
   --gold: #938029;
   --gold-dark: #6f6224;
   --gold-soft: #c9b861;
+  /* Brand gold dark enough for text and for white text on it: 5.4:1 on white
+     (WCAG AA). --gold (#938029, 3.9:1) is kept for borders, gradients and
+     decoration only. */
+  --gold-text: #7a6a1f;
   --bg: #fbfaf4;
   --card: #ffffff;
   --ink: #333333;
@@ -80,9 +84,34 @@ input:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
 [tabindex]:focus-visible {
-  outline: 3px solid var(--gold-soft);
+  outline: 3px solid var(--gold-text);
   outline-offset: 2px;
 }
+
+/* Several page styles remove the outline on :focus and use a faint glow instead,
+   which is nearly invisible. Keyboard focus must always be visible. */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 3px solid var(--gold-text) !important;
+  outline-offset: 2px;
+}
+
+/* Skip link: hidden until focused, then shown at the top of the page. */
+.skip-link {
+  position: absolute;
+  inset-inline-start: 1rem;
+  top: -100px;
+  z-index: 1000;
+  background: var(--gold-text);
+  color: #fff;
+  padding: 0.6rem 1rem;
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+.skip-link:focus {
+  top: 0.75rem;
+}
+
 
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -201,7 +230,7 @@ textarea:focus-visible,
 }
 
 .btn-primary {
-  background: var(--gold);
+  background: var(--gold-text);
   color: white;
   border: none;
   padding: 10px 20px;
@@ -240,6 +269,24 @@ video {
 .markdown-content pre {
   max-width: 100%;
   overflow-x: auto;
+}
+
+/* Content headings render one level lower than written (the page owns the h1)
+   but keep the sizes authors saw before. */
+.markdown-content .md-h1 { font-size: 1.75em; margin: 0.8em 0 0.4em; }
+.markdown-content .md-h2 { font-size: 1.4em; margin: 0.8em 0 0.4em; }
+.markdown-content .md-h3 { font-size: 1.15em; margin: 0.7em 0 0.35em; }
+.markdown-content p { margin: 0 0 0.85em; }
+.markdown-content ul,
+.markdown-content ol { margin: 0 0 0.85em; padding-inline-start: 1.5em; }
+.markdown-content li { margin-bottom: 0.25em; }
+.markdown-content a { color: var(--gold-text); text-decoration: underline; }
+.markdown-content code {
+  background: #f4f2ea;
+  border-radius: 4px;
+  padding: 0.1em 0.35em;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 0.9em;
 }
 
 /* margin:auto on a flex item disables stretching, so give main an explicit width */

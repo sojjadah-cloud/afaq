@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import styles from '../admin.module.css'
 import { deleteProgramme, saveDepartment, saveProgramme } from '@/actions/admin'
 import { useT } from '@/i18n/client'
+import { notify } from '@/components/Toast'
 
 interface Programme {
     id: string
@@ -51,7 +52,7 @@ export default function DepartmentsClient({ departments }: { departments: AdminD
     const removeProgramme = async (p: Programme) => {
         if (!confirm(t('Delete the programme "{name}"?', { name: t(p.name) }))) return
         const result = await deleteProgramme(p.id)
-        if (result.error) alert(t(result.error))
+        if (result.error) notify.error(t(result.error))
         else router.refresh()
     }
 

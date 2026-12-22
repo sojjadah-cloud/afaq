@@ -165,6 +165,9 @@ const ar: Record<string, string> = {
 
     // Common
     'Close': 'إغلاق',
+    'Skip to main content': 'انتقل إلى المحتوى الرئيسي',
+    'Reject this registration? This cannot be undone.': 'رفض طلب التسجيل هذا؟ لا يمكن التراجع عن ذلك.',
+    'Loading…': 'جارٍ التحميل…',
     'Cancel': 'إلغاء',
     'Save': 'حفظ',
     'Saving...': 'جارٍ الحفظ...',

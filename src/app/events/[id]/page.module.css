@@ -19,7 +19,7 @@
 }
 
 .backLink:hover {
-    color: var(--gold);
+    color: var(--gold-text);
 }
 
 .eventContainer {
@@ -39,7 +39,7 @@
 }
 
 .eventCategory {
-    color: var(--gold);
+    color: var(--gold-text);
     font-size: 0.9rem;
     font-weight: 700;
     text-transform: uppercase;
@@ -89,7 +89,7 @@
     width: 48px;
     height: 48px;
     background: linear-gradient(135deg, #fffbef, #fff);
-    color: var(--gold);
+    color: var(--gold-text);
     border: 2px solid var(--gold);
     border-radius: 50%;
     display: flex;

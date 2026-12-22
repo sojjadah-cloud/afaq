@@ -95,7 +95,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    color: var(--gold);
+    color: var(--gold-text);
 }
 
 .brandingFooter {
@@ -185,7 +185,7 @@
 }
 
 .inputGroup label i {
-    color: var(--gold);
+    color: var(--gold-text);
     margin-inline-end: 0.5rem;
 }
 
@@ -207,7 +207,7 @@
 }
 
 .inputGroup input::placeholder {
-    color: #94a3b8;
+    color: var(--muted);
 }
 
 .passwordInput {
@@ -225,7 +225,7 @@
     transform: translateY(-50%);
     background: none;
     border: none;
-    color: #94a3b8;
+    color: var(--muted);
     cursor: pointer;
     padding: 0.25rem;
 }
@@ -258,7 +258,7 @@
 
 .roleBtn i {
     font-size: 1.75rem;
-    color: var(--gold);
+    color: var(--gold-text);
 }
 
 .roleBtn small {
@@ -347,7 +347,7 @@
 .divider span {
     background: white;
     padding: 0 1rem;
-    color: #94a3b8;
+    color: var(--muted);
     font-size: 0.9rem;
     position: relative;
 }

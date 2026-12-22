@@ -107,7 +107,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    color: var(--gold);
+    color: var(--gold-text);
     font-size: 1rem;
     flex-shrink: 0;
 }
@@ -159,7 +159,7 @@
 
 .noResults i {
     font-size: 1.5rem;
-    color: #cbd5e0;
+    color: var(--muted);
 }
 
 @media (prefers-reduced-motion: reduce) {

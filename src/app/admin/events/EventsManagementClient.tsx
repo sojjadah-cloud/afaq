@@ -11,6 +11,7 @@ import { EVENT_TYPES, EVENT_TYPE_KEYS, eventTypeOf } from '@/lib/eventTypes'
 import { eventStatus, minute, EVENT_STATUS_LABELS, EventStatus } from '@/lib/eventStatus'
 import { useT, useLang } from '@/i18n/client'
 import { formatDay } from '@/i18n/core'
+import { notify } from '@/components/Toast'
 
 const STATUS_COLORS: Record<EventStatus, string> = {
     OPEN: '#047857',
@@ -96,7 +97,7 @@ export default function EventsManagementClient({ events, now }: EventsManagement
         setLoading(eventId)
         const result = await deleteEvent(eventId)
         if (result.error) {
-            alert(t(result.error))
+            notify.error(t(result.error))
         }
         setLoading(null)
         router.refresh()
@@ -114,7 +115,7 @@ export default function EventsManagementClient({ events, now }: EventsManagement
         const result = await setAttendance(reg.id, next).catch(() => ({ error: 'Something went wrong. Please try again.' }))
         setLoading(null)
         if ('error' in result && result.error) {
-            alert(t(result.error))
+            notify.error(t(result.error))
             return
         }
         setRegistrations(list => list.map(r => (r.id === reg.id ? { ...r, attended: next ? 1 : 0 } : r)))
@@ -412,7 +413,7 @@ export default function EventsManagementClient({ events, now }: EventsManagement
                                                 a.click()
                                                 URL.revokeObjectURL(url)
                                             } else if (result.error) {
-                                                alert(t(result.error))
+                                                notify.error(t(result.error))
                                             }
                                             setLoading(null)
                                         }}

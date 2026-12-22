@@ -20,14 +20,14 @@ export default function SiteChrome({
     const hideChrome = HIDE_CHROME_ON.some(p => pathname === p || pathname.startsWith(`${p}/`))
 
     if (hideChrome) {
-        return <>{children}</>
+        return <div id="content" tabIndex={-1}>{children}</div>
     }
 
     return (
         <>
             {header}
             {nav}
-            {children}
+            <div id="content" tabIndex={-1}>{children}</div>
             {footer}
         </>
     )

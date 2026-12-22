@@ -59,7 +59,7 @@
 }
 
 .card h3 i {
-    color: var(--gold);
+    color: var(--gold-text);
 }
 
 .readonly {
@@ -139,7 +139,7 @@
     padding: 0.75rem 1.4rem;
     border: none;
     border-radius: 10px;
-    background: var(--gold);
+    background: var(--gold-text);
     color: white;
     font: inherit;
     font-weight: 700;

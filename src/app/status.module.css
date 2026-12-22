@@ -68,7 +68,7 @@
 }
 
 .primary {
-    background: var(--gold);
+    background: var(--gold-text);
     color: white;
 }
 

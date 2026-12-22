@@ -60,7 +60,7 @@
 }
 
 .sectionHeading h2 i {
-    color: var(--gold);
+    color: var(--gold-text);
 }
 
 .sectionHeading p {
@@ -122,7 +122,7 @@
 .infoList li i {
     width: 42px;
     height: 42px;
-    background: var(--gold);
+    background: var(--gold-text);
     border-radius: 12px;
     display: flex;
     align-items: center;
@@ -149,7 +149,7 @@
 }
 
 .infoList li a:hover {
-    color: var(--gold);
+    color: var(--gold-text);
 }
 
 .socialLinks {
@@ -172,7 +172,7 @@
 }
 
 .socialLinks a:hover {
-    color: var(--gold);
+    color: var(--gold-text);
 }
 
 .contactFormPanel {
@@ -205,7 +205,7 @@
 
 .contactSubmitBtn {
     width: 100%;
-    background: var(--gold);
+    background: var(--gold-text);
     color: white;
     padding: 1rem;
     border: none;
@@ -261,7 +261,7 @@
 }
 
 .chainArrow {
-    color: var(--gold);
+    color: var(--gold-text);
     font-size: 0.9rem;
     flex-shrink: 0;
 }
@@ -276,7 +276,7 @@
 .horizontalBranch {
     width: 80%;
     height: 3px;
-    background: var(--gold);
+    background: var(--gold-text);
     margin-bottom: 0.5rem;
     border-radius: 2px;
 }
@@ -393,7 +393,7 @@
 }
 
 .joinBtn {
-    background: var(--gold);
+    background: var(--gold-text);
     color: white;
     padding: 0.9rem 2.25rem;
     border: none;

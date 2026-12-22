@@ -1,153 +1,192 @@
 import React from 'react'
 
+// Renders the small Markdown subset that MarkdownEditor's toolbar produces:
+// headings, **bold**, *italic*, `code`, [links](url), bullet and numbered lists,
+// images (![alt](url =WxH)) and | tables |. Everything is built as React
+// elements, never as HTML strings, so user content cannot inject markup.
+
+type Block =
+    | { kind: 'heading'; level: 1 | 2 | 3; text: string }
+    | { kind: 'list'; ordered: boolean; items: string[] }
+    | { kind: 'table'; rows: string[][] }
+    | { kind: 'image'; alt: string; src: string; width?: string; height?: string }
+    | { kind: 'paragraph'; lines: string[] }
+
+const IMAGE = /^!\[(.*?)\]\((.*?)(?:\s+=(\d+(?:px|%|vh|vw|)|auto)(?:x(\d+(?:px|%|vh|vw|)|auto))?)?\)$/
+const BULLET = /^\s*[-*]\s+(.*)$/
+const NUMBERED = /^\s*\d+[.)]\s+(.*)$/
+
+// Links and images may only point to this site or to http(s) addresses.
+function safeHref(url: string, allowHttp = true): string | null {
+    const value = url.trim()
+    if (value.startsWith('/') && !value.startsWith('//')) return value
+    if (/^https:\/\//i.test(value)) return value
+    if (allowHttp && /^http:\/\//i.test(value)) return value
+    return null
+}
+
+function size(value?: string) {
+    if (!value) return undefined
+    return /^\d+$/.test(value) ? `${value}px` : value
+}
+
+function splitRow(line: string) {
+    const trimmed = line.trim().replace(/^\|/, '').replace(/\|$/, '')
+    return trimmed.split('|').map(cell => cell.trim())
+}
+
+function parse(text: string): Block[] {
+    const blocks: Block[] = []
+    const lines = text.replace(/\r\n?/g, '\n').split('\n')
+
+    for (let i = 0; i < lines.length; i++) {
+        const line = lines[i]
+        const trimmed = line.trim()
+        if (!trimmed) continue
+
+        const image = trimmed.match(IMAGE)
+        if (image) {
+            const src = safeHref(image[2], false)
+            if (src) blocks.push({ kind: 'image', alt: image[1], src, width: size(image[3]), height: size(image[4]) })
+            continue
+        }
+
+        const heading = trimmed.match(/^(#{1,3})\s+(.*)$/)
+        if (heading) {
+            blocks.push({ kind: 'heading', level: heading[1].length as 1 | 2 | 3, text: heading[2] })
+            continue
+        }
+
+        const ordered = NUMBERED.test(line)
+        if (ordered || BULLET.test(line)) {
+            const pattern = ordered ? NUMBERED : BULLET
+            const items: string[] = []
+            while (i < lines.length && pattern.test(lines[i])) {
+                items.push((lines[i].match(pattern) as RegExpMatchArray)[1])
+                i++
+            }
+            i--
+            blocks.push({ kind: 'list', ordered, items })
+            continue
+        }
+
+        if (trimmed.startsWith('|')) {
+            const rows: string[][] = []
+            while (i < lines.length && lines[i].trim().startsWith('|')) {
+                const row = splitRow(lines[i])
+                // Skip the |---|:---:| separator row.
+                if (!row.every(cell => /^:?-{2,}:?$/.test(cell))) rows.push(row)
+                i++
+            }
+            i--
+            blocks.push({ kind: 'table', rows })
+            continue
+        }
+
+        // Consecutive text lines form one paragraph; a blank line ends it.
+        const paragraph: string[] = []
+        while (i < lines.length && lines[i].trim() && !IMAGE.test(lines[i].trim()) &&
+            !/^#{1,3}\s/.test(lines[i].trim()) && !BULLET.test(lines[i]) && !NUMBERED.test(lines[i]) &&
+            !lines[i].trim().startsWith('|')) {
+            paragraph.push(lines[i].trim())
+            i++
+        }
+        i--
+        blocks.push({ kind: 'paragraph', lines: paragraph })
+    }
+    return blocks
+}
+
+const INLINE = /(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\([^)\s]+\)|\*[^*\s][^*]*\*|_[^_\s][^_]*_)/g
+
+function inline(text: string, keyPrefix = ''): React.ReactNode[] {
+    return text.split(INLINE).filter(Boolean).map((part, index) => {
+        const key = `${keyPrefix}${index}`
+        if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+            return <strong key={key}>{inline(part.slice(2, -2), `${key}-`)}</strong>
+        }
+        if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
+            return <code key={key}>{part.slice(1, -1)}</code>
+        }
+        const link = part.match(/^\[([^\]]+)\]\(([^)\s]+)\)$/)
+        if (link) {
+            const href = safeHref(link[2])
+            if (!href) return link[1]
+            const external = !href.startsWith('/')
+            return (
+                <a key={key} href={href} {...(external ? { target: '_blank', rel: 'noopener noreferrer nofollow' } : {})}>
+                    {link[1]}
+                </a>
+            )
+        }
+        if ((part.startsWith('*') && part.endsWith('*')) || (part.startsWith('_') && part.endsWith('_'))) {
+            if (part.length > 2) return <em key={key}>{inline(part.slice(1, -1), `${key}-`)}</em>
+        }
+        return part
+    })
+}
+
 export function MarkdownRenderer({ content }: { content: string }) {
     if (!content) return null
 
-    // Helper to process lines
-    const processContent = (text: string) => {
-        const lines = text.split('\n')
-        const elements: React.ReactNode[] = []
-        let inTable = false
-        let tableRows: string[][] = []
-
-        const renderTable = (rows: string[][], index: number) => {
-            if (rows.length < 2) return null
-            const [header, separator, ...body] = rows
-
-            return (
-                <div key={`table-${index}`} className="md-table-wrapper">
-                    <table className="md-table">
-                        <thead>
-                            <tr>
-                                {header.map((cell, i) => (
-                                    <th key={i}>{cell.trim()}</th>
-                                ))}
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {body.map((row, i) => (
-                                <tr key={i}>
-                                    {row.map((cell, j) => (
-                                        <td key={j}>{cell.trim()}</td>
-                                    ))}
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
-            )
-        }
-
-        for (let i = 0; i < lines.length; i++) {
-            const line = lines[i]
-
-            // Image: ![alt](url =WxH) regex
-            // Supports: ![alt](url), ![alt](url =300), ![alt](url =300x200), ![alt](url =50%)
-            const imgMatch = line.trim().match(/^!\[(.*?)\]\((.*?)(?:\s+=(\d+(?:px|%|vh|vw|)|auto)(?:x(\d+(?:px|%|vh|vw|)|auto))?)?\)$/)
-
-            if (imgMatch) {
-                const alt = imgMatch[1]
-                let src = imgMatch[2].trim()
-                const width = imgMatch[3]
-                const height = imgMatch[4]
-
-                // Sanitize src
-                if (!src.startsWith('http') && !src.startsWith('/')) {
-                    src = ''
-                }
-
-                const style: React.CSSProperties = {
-                    maxWidth: '100%' // Always enforce max-width constraint
-                }
-                if (width) style.width = width.match(/^\d+$/) ? `${width}px` : width
-                if (height) style.height = height.match(/^\d+$/) ? `${height}px` : height
-
-                elements.push(
-                    <div key={i} className="md-image-wrapper">
-                        <img
-                            src={src}
-                            alt={alt}
-                            className="md-image"
-                            style={style}
-                        />
-                    </div>
-                )
-                continue
-            }
-
-            // Headers
-            if (line.startsWith('# ')) {
-                elements.push(<h1 key={i}>{processInline(line.substring(2))}</h1>)
-                continue
-            }
-            if (line.startsWith('## ')) {
-                elements.push(<h2 key={i}>{processInline(line.substring(3))}</h2>)
-                continue
-            }
-            if (line.startsWith('### ')) {
-                elements.push(<h3 key={i}>{processInline(line.substring(4))}</h3>)
-                continue
-            }
-
-            // List Item
-            if (line.startsWith('- ')) {
-                elements.push(<li key={i}>{processInline(line.substring(2))}</li>)
-                continue
-            }
-
-            // Table Detection
-            if (line.trim().startsWith('|')) {
-                const cells = line.split('|').filter(c => c.trim() !== '') // naive split
-                if (cells.length > 0) {
-                    if (!inTable) {
-                        inTable = true
-                        tableRows = []
+    return (
+        <div className="markdown-content">
+            {parse(content).map((block, i) => {
+                switch (block.kind) {
+                    case 'heading': {
+                        // The page already has its own <h1>, so content headings start at <h2>.
+                        const Tag = (`h${block.level + 1}`) as 'h2' | 'h3' | 'h4'
+                        return <Tag key={i} className={`md-h${block.level}`}>{inline(block.text)}</Tag>
                     }
-                    tableRows.push(cells)
-                    continue
+                    case 'list': {
+                        const items = block.items.map((item, j) => <li key={j}>{inline(item)}</li>)
+                        return block.ordered ? <ol key={i}>{items}</ol> : <ul key={i}>{items}</ul>
+                    }
+                    case 'table': {
+                        const [header, ...body] = block.rows
+                        if (!header) return null
+                        return (
+                            <div key={i} className="md-table-wrapper">
+                                <table className="md-table">
+                                    <thead>
+                                        <tr>{header.map((cell, j) => <th key={j}>{inline(cell)}</th>)}</tr>
+                                    </thead>
+                                    <tbody>
+                                        {body.map((row, r) => (
+                                            <tr key={r}>{row.map((cell, j) => <td key={j}>{inline(cell)}</td>)}</tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        )
+                    }
+                    case 'image':
+                        return (
+                            <div key={i} className="md-image-wrapper">
+                                {/* eslint-disable-next-line @next/next/no-img-element -- user content of unknown size */}
+                                <img
+                                    src={block.src}
+                                    alt={block.alt}
+                                    className="md-image"
+                                    loading="lazy"
+                                    decoding="async"
+                                    style={{ maxWidth: '100%', width: block.width, height: block.height }}
+                                />
+                            </div>
+                        )
+                    case 'paragraph':
+                        return (
+                            <p key={i}>
+                                {block.lines.map((line, j) => (
+                                    <React.Fragment key={j}>
+                                        {j > 0 && <br />}
+                                        {inline(line, `${j}-`)}
+                                    </React.Fragment>
+                                ))}
+                            </p>
+                        )
                 }
-            }
-
-            // End of table
-            if (inTable && !line.trim().startsWith('|')) {
-                inTable = false
-                elements.push(renderTable(tableRows, i))
-                tableRows = []
-            }
-
-            // Default Paragraph (handle empty lines as break or skip)
-            if (line.trim() === '') {
-                elements.push(<br key={i} />)
-            } else {
-                // Check if previous was list item URL
-                elements.push(<p key={i}>{processInline(line)}</p>)
-            }
-        }
-
-        // flush table if ended at EOF
-        if (inTable) {
-            // @ts-ignore
-            elements.push(renderTable(tableRows, lines.length))
-        }
-
-        return elements
-    }
-
-    // Naive inline processor for Bold, Italic, Link
-    const processInline = (text: string): React.ReactNode => {
-        // Split by simple regex tokens
-        // TODO: This is very basic. For full markdown use a library.
-        // Handling **Bold**
-        const parts = text.split(/(\*\*.*?\*\*)/g)
-        return parts.map((part, index) => {
-            if (part.startsWith('**') && part.endsWith('**')) {
-                return <strong key={index}>{part.substring(2, part.length - 2)}</strong>
-            }
-            // Links [text](url) - Regex is tricky in split, let's just return text for now or simple replace
-            // Improve link support if requested
-            return part
-        })
-    }
-
-    return <div className="markdown-content">{processContent(content)}</div>
+            })}
+        </div>
+    )
 }

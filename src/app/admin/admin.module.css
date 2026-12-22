@@ -22,7 +22,7 @@
     transform: translateX(-50%);
     width: 60px;
     height: 4px;
-    background: var(--gold);
+    background: var(--gold-text);
     border-radius: 2px;
 }
 
@@ -144,7 +144,7 @@
     display: block;
     width: 6px;
     height: 24px;
-    background: var(--gold);
+    background: var(--gold-text);
     border-radius: 3px;
 }
 
@@ -331,7 +331,7 @@
 }
 
 .filterBtn.active {
-    background: var(--gold);
+    background: var(--gold-text);
     color: white;
     border-color: var(--gold);
 }
@@ -430,7 +430,7 @@
 }
 
 .navLink.active {
-    background: var(--gold);
+    background: var(--gold-text);
     color: white;
     border-color: var(--gold);
 }
@@ -712,7 +712,7 @@
         font-weight: 700;
         text-transform: uppercase;
         letter-spacing: 0.04em;
-        color: #94a3b8;
+        color: var(--muted);
     }
 
     .table tr td:last-child {
@@ -763,7 +763,7 @@
     inset-inline-start: 0.9rem;
     top: 50%;
     transform: translateY(-50%);
-    color: #94a3b8;
+    color: var(--muted);
 }
 
 .searchBox input {
@@ -805,7 +805,7 @@
 }
 
 .primaryBtn {
-    background: var(--gold);
+    background: var(--gold-text);
     color: white;
     border: none;
 }
@@ -1040,7 +1040,7 @@
     width: 5px;
     height: 20px;
     border-radius: 3px;
-    background: var(--gold);
+    background: var(--gold-text);
 }
 
 .categoryAdminGrid {
@@ -1080,7 +1080,7 @@
 }
 
 .categoryAdminHead small {
-    color: #94a3b8;
+    color: var(--muted);
     font-size: 0.78rem;
 }
 
@@ -1104,7 +1104,7 @@
 }
 
 .categoryAdminTech i {
-    color: var(--gold);
+    color: var(--gold-text);
     margin-top: 0.2rem;
 }
 
@@ -1161,7 +1161,7 @@
 }
 
 .deptStats i {
-    color: var(--gold);
+    color: var(--gold-text);
     margin-inline-end: 0.25rem;
 }
 

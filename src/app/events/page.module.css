@@ -70,7 +70,7 @@
     display: block;
     width: 8px;
     height: 32px;
-    background: var(--gold);
+    background: var(--gold-text);
     border-radius: 4px;
 }
 
@@ -148,7 +148,7 @@
 
 .eventCard:hover .eventDate {
     transform: scale(1.1) rotate(-3deg);
-    background: var(--gold);
+    background: var(--gold-text);
     border-color: var(--gold);
 }
 
@@ -169,7 +169,7 @@
 .eventDay {
     font-size: 1.6rem;
     font-weight: 800;
-    color: var(--gold);
+    color: var(--gold-text);
     line-height: 1;
     transition: color 0.3s;
 }
@@ -232,7 +232,7 @@
 }
 
 .eventMeta i {
-    color: var(--gold);
+    color: var(--gold-text);
 }
 
 .emptyState {
@@ -270,7 +270,7 @@
 
 /* Create Button */
 .createBtn {
-    background: var(--gold);
+    background: var(--gold-text);
     color: white;
     padding: 0.75rem 1.5rem;
     border: none;
@@ -457,7 +457,7 @@
 }
 
 .submitBtn {
-    background: var(--gold) !important;
+    background: var(--gold-text) !important;
     color: white !important;
 }
 

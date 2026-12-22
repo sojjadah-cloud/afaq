@@ -30,8 +30,16 @@ export default function NotificationBell() {
     // Fetch unread count on mount
     useEffect(() => {
         fetchUnreadCount()
-        const interval = setInterval(fetchUnreadCount, 30000) // Poll every 30s
-        return () => clearInterval(interval)
+        // Poll only while the tab is visible, and refresh as soon as it is shown again.
+        const interval = setInterval(() => {
+            if (document.visibilityState === 'visible') fetchUnreadCount()
+        }, 60000)
+        const onVisible = () => { if (document.visibilityState === 'visible') fetchUnreadCount() }
+        document.addEventListener('visibilitychange', onVisible)
+        return () => {
+            clearInterval(interval)
+            document.removeEventListener('visibilitychange', onVisible)
+        }
     }, [])
 
     // Close dropdown on outside click
@@ -46,15 +54,20 @@ export default function NotificationBell() {
     }, [])
 
     const fetchUnreadCount = async () => {
-        const count = await getUnreadCount()
-        setUnreadCount(count)
+        const count = await getUnreadCount().catch(() => null)
+        if (typeof count === 'number') setUnreadCount(count)
     }
 
     const fetchNotifications = async () => {
         setLoading(true)
-        const notifs = await getNotifications()
-        setNotifications(notifs as Notification[])
-        setLoading(false)
+        try {
+            const notifs = await getNotifications()
+            setNotifications(notifs as Notification[])
+        } catch {
+            /* keep the current list; the next open retries */
+        } finally {
+            setLoading(false)
+        }
     }
 
     const handleOpen = () => {
