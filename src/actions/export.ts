@@ -1,7 +1,7 @@
 'use server'
 
 import { query } from '@/lib/db'
-import { getSession } from '@/lib/auth'
+import { getVerifiedSession } from '@/lib/session'
 import { RowDataPacket } from '@/lib/types'
 
 // Dates are stored as local wall-clock text; export them as written instead of shifting through UTC.
@@ -20,7 +20,7 @@ function csvField(value: unknown): string {
 }
 
 export async function exportProjectsCSV() {
-    const session = await getSession()
+    const session = await getVerifiedSession()
     if (!session.isLoggedIn || (session.role !== 'STAFF' && session.role !== 'ADMIN')) {
         return { error: 'Not authorized' }
     }
@@ -59,7 +59,7 @@ export async function exportProjectsCSV() {
 }
 
 export async function exportBookingsCSV() {
-    const session = await getSession()
+    const session = await getVerifiedSession()
     if (!session.isLoggedIn || (session.role !== 'STAFF' && session.role !== 'ADMIN')) {
         return { error: 'Not authorized' }
     }
@@ -100,7 +100,7 @@ export async function exportBookingsCSV() {
 }
 
 export async function exportUsersCSV() {
-    const session = await getSession()
+    const session = await getVerifiedSession()
     if (!session.isLoggedIn || session.role !== 'ADMIN') {
         return { error: 'Not authorized' }
     }
@@ -138,7 +138,7 @@ export async function exportUsersCSV() {
 }
 
 export async function exportClubRegistrationsCSV() {
-    const session = await getSession()
+    const session = await getVerifiedSession()
     if (!session.isLoggedIn || (session.role !== 'STAFF' && session.role !== 'ADMIN')) {
         return { error: 'Not authorized' }
     }
@@ -173,7 +173,7 @@ export async function exportClubRegistrationsCSV() {
 }
 
 export async function exportContactMessagesCSV() {
-    const session = await getSession()
+    const session = await getVerifiedSession()
     if (!session.isLoggedIn || (session.role !== 'STAFF' && session.role !== 'ADMIN')) {
         return { error: 'Not authorized' }
     }
@@ -205,7 +205,7 @@ export async function exportContactMessagesCSV() {
 }
 
 export async function exportEventsCSV() {
-    const session = await getSession()
+    const session = await getVerifiedSession()
     if (!session.isLoggedIn || (session.role !== 'STAFF' && session.role !== 'ADMIN')) {
         return { error: 'Not authorized' }
     }
@@ -241,7 +241,7 @@ export async function exportEventsCSV() {
 }
 
 export async function exportEventRegistrationsCSV(eventId: string, eventTitle: string) {
-    const session = await getSession()
+    const session = await getVerifiedSession()
     if (!session.isLoggedIn || (session.role !== 'STAFF' && session.role !== 'ADMIN')) {
         return { error: 'Not authorized' }
     }

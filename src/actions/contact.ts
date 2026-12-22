@@ -2,26 +2,34 @@
 
 import { query } from '@/lib/db'
 import { revalidatePath } from 'next/cache'
-import { getSession } from '@/lib/auth'
+import { getVerifiedSession } from '@/lib/session'
+import { formText, isEmail, newId, tooLong } from '@/lib/validate'
 
 async function isStaff() {
-    const session = await getSession()
+    const session = await getVerifiedSession()
     return session.isLoggedIn && (session.role === 'STAFF' || session.role === 'ADMIN')
 }
 
 export async function submitContactMessage(formData: FormData) {
-    const name = formData.get('name') as string
-    const email = formData.get('email') as string
-    const phone = formData.get('phone') as string
-    const subject = formData.get('subject') as string
-    const message = formData.get('message') as string
+    const session = await getVerifiedSession()
+    if (!session.isLoggedIn) return { error: 'Please log in to send a message' }
+
+    const name = formText(formData, 'name')
+    const email = formText(formData, 'email')
+    const phone = formText(formData, 'phone')
+    const subject = formText(formData, 'subject')
+    const message = formText(formData, 'message')
 
     if (!name || !email || !subject || !message) {
         return { error: 'Please fill in all required fields' }
     }
+    if (!isEmail(email)) return { error: 'Please enter a valid email address' }
+    if (tooLong(name, 150) || tooLong(phone, 40) || tooLong(subject, 200) || tooLong(message, 5000)) {
+        return { error: 'One of the fields is too long' }
+    }
 
     try {
-        const contactId = `contact_${Date.now()}`
+        const contactId = newId('contact')
 
         await query(
             `INSERT INTO contact_messages 

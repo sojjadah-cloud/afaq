@@ -1,175 +1,59 @@
-# AFAQ Innovation Portal - Next.js
+# AFAQ Innovation Portal
 
-A full-stack Next.js application for the AFAQ Innovation Portal at the Military Technological College, migrated from static HTML/CSS/JS to a production-ready system with MySQL database integration.
+Members-only portal for the AFAQ Innovation club at the Military Technological College: projects (start → approval → development → completion), lab booking and equipment borrowing, technician requests, events with registration and attendance, forums, news, research, courses, and an admin/staff area. English and Arabic (right-to-left) are both supported.
 
-## Features
+## Stack
 
-✅ **Authentication System**  
-- Secure login with bcrypt password hashing
-- Session management with iron-session
-- Military ID-based authentication
+- **Next.js 16** (App Router, Server Components, Server Actions) with **React 19** and TypeScript
+- **SQLite** through `better-sqlite3`: a single database file, created from `data/seed.sql` on first start. Uploaded files are stored in the same database.
+- **iron-session** (encrypted cookie) + **bcrypt** for authentication. Every server action re-checks the user against the database (`getVerifiedSession` in `src/lib/session.ts`), so deactivating a user, changing their role or changing their password takes effect immediately.
+- CSS Modules; i18n dictionaries in `src/i18n`
 
-✅ **Database Integration**  
-- MySQL database with Prisma ORM
-- 15+ data models covering all application needs
-- Automatic migrations and seeding
+## Run locally
 
-✅ **Pages & Features**  
-- Home dashboard with hero slider
-- Projects management (Start/Development/Completed)
-- Labs & Equipment booking system
-- Events calendar
-- Research hub  
-- Student profiles with CV builder
-
-✅ **Modern Stack**  
-- Next.js 14+ with App Router
-- TypeScript for type safety
-- Server Components & Server Actions
-- CSS Modules (retaining original design)
-
-## Quick Start
-
-### Prerequisites
-
-- Node.js 18+
-- MySQL database
-- npm
-
-### Installation
-
-1. **Clone or navigate to the project:**
-   ```bash
-   cd "c:\Users\OMXQN\Desktop\afaq innovation\afaq-innovation-nextjs"
-   ```
-
-2. **Configure environment:**
-   
-   Edit `.env.local` and update your database connection:
-   ```env
-   DATABASE_URL="mysql://root:your_password@localhost:3306/afaq_innovation"
-   SESSION_SECRET="your-secure-random-string-here"
-   ```
-
-3. **Set up database:**
-   ```bash
-   # Create database migration
-   npx prisma migrate dev --name init
-   
-   # Seed with sample data
-   npx prisma db seed
-   ```
-
-4. **Run development server:**
-   ```bash
-   npm run dev
-   ```
-
-5. **Open** [http://localhost:3000](http://localhost:3000)
-
-### Default Login
-
-**Military ID:** `2101006`  
-**Password:** `password123`
-
-## Project Structure
-
-```
-afaq-innovation-nextjs/
-├── prisma/
-│   ├── schema.prisma          # Database schema (15+ models)
-│   └── seed.ts                # Sample data seeder
-├── src/
-│   ├── app/                   # Next.js App Router pages
-│   │   ├── layout.tsx         # Root layout with Header/Nav/Footer
-│   │   ├── page.tsx           # Home page
-│   │   ├── login/             # Authentication
-│   │   ├── equipment/         # Labs & Equipment
-│   │   ├── projects/          # Innovation Projects  
-│   │   ├── events/            # Events Calendar
-│   │   ├── research/          # Research Hub
-│   │   └── student/           # Student Profile
-│   ├── components/            # Reusable React components
-│   ├── lib/                   # Utilities & Prisma client
-│   └── actions/               # Server Actions
-└── SETUP.md                   # Detailed setup guide
-```
-
-## Database Models
-
-- **Users & Authentication:** User, StudentProfile
-- **Academic:** Department, Programme
-- **Projects:** Project, ProjectMember (with START/DEVELOPMENT/COMPLETED statuses)
-- **Labs:** Lab, LabCategory, LabBooking
-- **Events:** Event, EventRegistration
-- **Student CV:** Experience, Training, Competition, Skill
-- **Research:** Research publications
-
-## Development Commands
+Requires Node.js 20+ and a C/C++ build toolchain for `better-sqlite3` if no prebuilt binary exists for your platform (on Windows: Visual Studio Build Tools with "Desktop development with C++").
 
 ```bash
-# Development server
+npm install
 npm run dev
-
-# Build for production
-npm run build
-
-# Start production server
-npm start
-
-# View database with Prisma Studio
-npx prisma studio
-
-# Create new migration after schema changes
-npx prisma migrate dev --name migration_name
-
-# Reset database (WARNING: deletes all data)
-npx prisma migrate reset
 ```
 
-## Technologies
+Open http://localhost:3000. On first start the database is created at `data/afaq.db` and filled with demo data from `data/seed.sql`.
 
-- **Framework:** Next.js 14+ (App Router)
-- **Language:** TypeScript
-- **Database:** MySQL
-- **ORM:** Prisma
-- **Auth:** iron-session + bcrypt
-- **Styling:** CSS Modules (original gold theme preserved)
+## Scripts
 
-## Migration Notes
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Development server |
+| `npm run build` | Production build |
+| `npm start` | Serve the production build |
+| `npm run lint` | ESLint |
+| `npm run typecheck` | TypeScript check without emitting |
 
-This application was migrated from static HTML/CSS/JavaScript to Next.js while:
-- ✅ Preserving the original gold color scheme (`#938029`)
-- ✅ Maintaining responsive design
-- ✅ Keeping all Font Awesome icons
-- ✅ Converting localStorage to secure database storage
-- ✅ Implementing proper authentication vs. client-side login
+## Configuration
 
-## Documentation
+| Variable | Required in production | Purpose |
+| --- | --- | --- |
+| `SESSION_SECRET` | Yes | At least 32 random characters, used to sign session cookies |
+| `SQLITE_PATH` | Yes | Path of the SQLite file on a **persistent volume**, e.g. `/data/afaq.db` |
 
-- See [SETUP.md](./SETUP.md) for detailed setup instructions
-- See implementation plan for architecture details
+See [`.env.production.template`](./.env.production.template) and [DEPLOYMENT.md](./DEPLOYMENT.md).
 
-## Production Deployment
+## Project layout
 
-1. Set environment variables:
-   - `DATABASE_URL` (production MySQL connection)
-   - `SESSION_SECRET` (strong random string, 32+ characters)
-   
-2. Run migrations:
-   ```bash
-   npx prisma migrate deploy
-   ```
+```
+data/              seed.sql (schema + demo data), content-ar.json (Arabic demo content)
+src/actions/       server actions - all writes and authorization live here
+src/app/           routes (App Router); admin area under /admin, staff under /staff
+src/components/    shared UI
+src/i18n/          translations and language helpers
+src/lib/           database (db.ts), sessions, uploads, validation helpers
+src/proxy.ts       route guard: redirects signed-out users to /login
+```
 
-3. Build application:
-   ```bash
-   npm run build
-   ```
+## Schema changes
 
-4. Start server:
-   ```bash
-   npm start
-   ```
+`src/lib/db.ts` (`ensureSchema`) brings older databases up to the current schema at startup. Add new columns there with `addColumn(...)` so existing deployments are upgraded in place; never drop or rename columns there.
 
 ## License
 

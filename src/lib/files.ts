@@ -6,6 +6,8 @@ import { query } from './db'
 
 export const MAX_UPLOAD_MB = 25
 const MAX_UPLOAD_BYTES = MAX_UPLOAD_MB * 1024 * 1024
+const DAILY_UPLOAD_COUNT = 40
+const DAILY_UPLOAD_BYTES = 250 * 1024 * 1024
 
 export const FORM_EXTENSIONS = ['pdf', 'doc', 'docx']
 export const IMAGE_EXTENSIONS = ['png', 'jpg', 'jpeg', 'gif', 'webp']
@@ -74,7 +76,23 @@ export async function saveUpload(
         return { error: `${label} does not look like a valid .${ext} file` }
     }
 
-    const id = `file_${Date.now()}_${randomBytes(6).toString('hex')}`
+    // A WebP file is a RIFF container with "WEBP" at offset 8; RIFF alone also matches WAV/AVI.
+    if (ext === 'webp' && data.subarray(8, 12).toString('latin1') !== 'WEBP') {
+        return { error: `${label} does not look like a valid .${ext} file` }
+    }
+
+    // Per-user upload budget, so one account cannot fill the database volume.
+    if (opts.userId) {
+        const usage = await query<{ n: number; bytes: number }[]>(
+            "SELECT COUNT(*) AS n, COALESCE(SUM(size), 0) AS bytes FROM files WHERE uploadedById = ? AND createdAt >= datetime(NOW(), '-1 day')",
+            [opts.userId]
+        )
+        if (Number(usage[0]?.n) >= DAILY_UPLOAD_COUNT || Number(usage[0]?.bytes) + data.length > DAILY_UPLOAD_BYTES) {
+            return { error: 'You have reached the daily upload limit. Please try again tomorrow.' }
+        }
+    }
+
+    const id = `file_${randomBytes(12).toString('hex')}`
     const name = cleanName(file.name)
     await query(
         'INSERT INTO files (id, name, mimeType, size, data, uploadedById, createdAt) VALUES (?, ?, ?, ?, ?, ?, NOW())',

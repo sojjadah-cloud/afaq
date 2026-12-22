@@ -3,6 +3,7 @@
 import { query } from '@/lib/db'
 import { RowDataPacket } from '@/lib/types'
 import { COURSE_FIELDS, isCourseField } from '@/lib/courses'
+import { getVerifiedSession } from '@/lib/session'
 
 export type SearchType = 'project' | 'research' | 'event' | 'lab' | 'news' | 'forum' | 'course'
 
@@ -22,6 +23,11 @@ function likeTerm(text: string) {
 }
 
 export async function globalSearch(searchQuery: string): Promise<SearchResult[]> {
+    // The search box is in the root layout, so this action is reachable from the
+    // public login page too; results are for signed-in members only.
+    const session = await getVerifiedSession()
+    if (!session.isLoggedIn) return []
+
     const text = String(searchQuery || '').trim().slice(0, 100)
     if (text.length < 2) return []
 

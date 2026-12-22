@@ -1,14 +1,15 @@
 'use server'
 
-import { query } from '@/lib/db'
+import { query, transaction } from '@/lib/db'
 import { getSession } from '@/lib/auth'
+import { getVerifiedSession } from '@/lib/session'
+import { newId } from '@/lib/validate'
 import { revalidatePath } from 'next/cache'
 import { RowDataPacket } from '@/lib/types'
 import { eventTypeOf } from '@/lib/eventTypes'
 import { getActiveUser } from '@/lib/session'
 import { nowInOman } from '@/lib/utils'
 import { eventStatus, minute, EVENT_STATUS_LABELS } from '@/lib/eventStatus'
-import { randomBytes } from 'crypto'
 import { getT } from '@/i18n/server'
 
 // Validates and normalises the event form shared by create and update.
@@ -62,7 +63,7 @@ export async function createEvent(formData: FormData) {
     const { title, category, startDate } = v
 
     try {
-        const eventId = `evt_${Date.now()}_${randomBytes(3).toString('hex')}`
+        const eventId = newId('evt')
         await query(
             `INSERT INTO events (id, title, description, category, eventType, startDate, endDate, registrationDeadline, location, capacity, createdById, createdAt, updatedAt)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
@@ -74,7 +75,7 @@ export async function createEvent(formData: FormData) {
             await query(
                 `INSERT INTO audit_logs (id, userId, action, tableName, recordId, newData, createdAt)
                  VALUES (?, ?, ?, ?, ?, ?, NOW())`,
-                [`log_${Date.now()}`, session.userId, 'EVENT_CREATED', 'events', eventId, JSON.stringify({ title, category, startDate })]
+                [newId('log'), session.userId, 'EVENT_CREATED', 'events', eventId, JSON.stringify({ title, category, startDate })]
             )
         } catch (e) { /* Audit log is non-critical */ }
 
@@ -92,54 +93,56 @@ export async function registerForEvent(eventId: string) {
     const session = { userId: user.id }
 
     try {
-        const events = await query<RowDataPacket[]>(
-            'SELECT startDate, endDate, registrationDeadline, capacity FROM events WHERE id = ?',
-            [eventId]
-        )
-        const event = events[0]
-        if (!event) return { error: 'Event not found' }
-
-        const countResult = await query<RowDataPacket[]>(
-            "SELECT COUNT(*) as count FROM event_registrations WHERE eventId = ? AND status = 'REGISTERED' AND userId != ?",
-            [eventId, user.id]
-        )
-        const status = eventStatus(event, Number(countResult[0]?.count) || 0, nowInOman())
-        if (status !== 'OPEN') {
-            const { t } = await getT()
-            return { error: status === 'FULL' ? t('Event is full') : t('{status}. You can no longer register.', { status: t(EVENT_STATUS_LABELS[status]) }) }
-        }
-
-        // Check existing registration
-        const existing = await query<RowDataPacket[]>(
-            'SELECT * FROM event_registrations WHERE eventId = ? AND userId = ?',
-            [eventId, session.userId]
-        )
-
-        if (existing.length > 0) {
-            if (existing[0].status !== 'CANCELLED') {
-                return { error: 'Already registered' }
-            }
-            await query(
-                "UPDATE event_registrations SET status = 'REGISTERED', registeredAt = NOW() WHERE id = ?",
-                [existing[0].id]
+        // Capacity check and registration happen in one immediate transaction,
+        // so the last seat cannot be given to two people at once.
+        const regId = newId('evr')
+        const result = transaction(tx => {
+            const event = tx.get<{ startDate: string; endDate: string | null; registrationDeadline: string | null; capacity: number | null }>(
+                'SELECT startDate, endDate, registrationDeadline, capacity FROM events WHERE id = ?',
+                [eventId]
             )
+            if (!event) return { error: 'Event not found' as const }
+
+            const taken = tx.get<{ count: number }>(
+                "SELECT COUNT(*) as count FROM event_registrations WHERE eventId = ? AND status = 'REGISTERED' AND userId != ?",
+                [eventId, user.id]
+            )
+            const status = eventStatus(event, Number(taken?.count) || 0, nowInOman())
+            if (status !== 'OPEN') return { closed: status }
+
+            const existing = tx.get<{ id: string; status: string }>(
+                'SELECT id, status FROM event_registrations WHERE eventId = ? AND userId = ?',
+                [eventId, session.userId]
+            )
+            if (existing) {
+                if (existing.status !== 'CANCELLED') return { error: 'Already registered' as const }
+                tx.run("UPDATE event_registrations SET status = 'REGISTERED', registeredAt = NOW() WHERE id = ?", [existing.id])
+                return { reRegistered: true }
+            }
+            tx.run(
+                `INSERT INTO event_registrations (id, eventId, userId, status, registeredAt)
+                 VALUES (?, ?, ?, 'REGISTERED', NOW())`,
+                [regId, eventId, session.userId]
+            )
+            return { created: true }
+        })
+
+        if ('error' in result) return { error: result.error }
+        if ('closed' in result && result.closed) {
+            const { t } = await getT()
+            return { error: result.closed === 'FULL' ? t('Event is full') : t('{status}. You can no longer register.', { status: t(EVENT_STATUS_LABELS[result.closed]) }) }
+        }
+        if ('reRegistered' in result) {
             revalidatePath('/events')
             return { success: true }
         }
-
-        const regId = `evr_${Date.now()}_${randomBytes(3).toString('hex')}`
-        await query(
-            `INSERT INTO event_registrations (id, eventId, userId, status, registeredAt)
-             VALUES (?, ?, ?, 'REGISTERED', NOW())`,
-            [regId, eventId, session.userId]
-        )
 
         // Audit log
         try {
             await query(
                 `INSERT INTO audit_logs (id, userId, action, tableName, recordId, newData, createdAt)
                  VALUES (?, ?, ?, ?, ?, ?, NOW())`,
-                [`log_${Date.now()}`, session.userId, 'EVENT_REGISTERED', 'event_registrations', regId, JSON.stringify({ eventId })]
+                [newId('log'), session.userId, 'EVENT_REGISTERED', 'event_registrations', regId, JSON.stringify({ eventId })]
             )
         } catch (e) { /* Audit log is non-critical */ }
 
@@ -214,10 +217,11 @@ export async function deleteEvent(eventId: string) {
     if ('error' in auth) return { error: auth.error }
 
     try {
-        // Delete registrations first
-        await query('DELETE FROM event_registrations WHERE eventId = ?', [eventId])
-        // Delete the event
-        await query('DELETE FROM events WHERE id = ?', [eventId])
+        const deleted = transaction(tx => {
+            tx.run('DELETE FROM event_registrations WHERE eventId = ?', [eventId])
+            return tx.run('DELETE FROM events WHERE id = ?', [eventId])
+        })
+        if (!deleted) return { error: 'Event not found' }
 
         revalidatePath('/events')
         revalidatePath('/admin/events')
@@ -255,7 +259,7 @@ export async function getEventById(eventId: string) {
 }
 
 export async function getUserRegistration(eventId: string) {
-    const session = await getSession()
+    const session = await getVerifiedSession()
     if (!session.isLoggedIn) return null
 
     try {
