@@ -11,12 +11,14 @@ Members-only portal for the AFAQ Innovation club at the Military Technological C
 
 ## Run locally
 
-Requires Node.js 20+ and a C/C++ build toolchain for `better-sqlite3` if no prebuilt binary exists for your platform (on Windows: Visual Studio Build Tools with "Desktop development with C++").
+Requires Node.js 20+.
 
 ```bash
 npm install
 npm run dev
 ```
+
+`better-sqlite3` ships prebuilt binaries for Windows, macOS and Linux, but its install step still tries to compile from source. If `npm install` fails with a node-gyp / "find VS" error (no C++ build tools installed), install with `npm install --ignore-scripts` instead: the prebuilt binary is used and the app runs normally.
 
 Open http://localhost:3000. On first start the database is created at `data/afaq.db` and filled with demo data from `data/seed.sql`.
 
