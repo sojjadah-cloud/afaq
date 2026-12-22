@@ -142,7 +142,7 @@ export default function EventsManagementClient({ events, now }: EventsManagement
     return (
         <main className={styles.main}>
             <div className={styles.header}>
-                <h2>{t('Events Management')}</h2>
+                <h1>{t('Events Management')}</h1>
                 <p>{t('Create, edit and manage all events')}</p>
             </div>
 

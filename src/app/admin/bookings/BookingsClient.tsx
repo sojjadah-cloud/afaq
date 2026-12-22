@@ -101,7 +101,7 @@ export default function BookingsClient({ initialBookings, today }: BookingsClien
     return (
         <main className={styles.main}>
             <div className={styles.header}>
-                <h2>{t('Booking Management')}</h2>
+                <h1>{t('Booking Management')}</h1>
                 <p>{t('Review requests, track borrowed items and record returns')}</p>
             </div>
 

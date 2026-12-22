@@ -40,7 +40,7 @@ export default async function AuditLogPage() {
     return (
         <main className={styles.main}>
             <div className={styles.header}>
-                <h2>{t('Audit Log')}</h2>
+                <h1>{t('Audit Log')}</h1>
                 <p>{t('System activity and change history')}</p>
             </div>
 

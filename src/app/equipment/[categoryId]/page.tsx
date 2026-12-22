@@ -39,7 +39,7 @@ export default async function EquipmentCategoryPage({ params }: { params: Promis
                 <div className={styles.iconWrapper} style={{ margin: '0 auto 1.25rem' }} aria-hidden="true">
                     <i className={category.icon || 'fa-solid fa-flask'}></i>
                 </div>
-                <h2>{t(category.label)}</h2>
+                <h1>{t(category.label)}</h1>
                 <p>{t(category.description)}</p>
                 <span className={styles.labCount}>{unitFor(category.key, items.length, t)}</span>
             </div>

@@ -43,7 +43,7 @@ export default function EventsClient({ events, canCreate, today }: EventsClientP
         <main className={styles.main}>
             <div className={styles.pageHeader}>
                 <div>
-                    <h2>{t('Events Calendar')}</h2>
+                    <h1>{t('Events Calendar')}</h1>
                     <p>{t('Club activities, student activities, events at Omani universities and colleges, and conferences.')}</p>
                 </div>
                 {canCreate && (

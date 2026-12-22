@@ -33,7 +33,7 @@ export default async function SettingsPage() {
                 <i className="fa-solid fa-arrow-left" aria-hidden="true"></i> {t('Back to my dashboard')}
             </Link>
             <div className={styles.header}>
-                <h2>{t('Account Settings')}</h2>
+                <h1>{t('Account Settings')}</h1>
                 <p>{t('Update your personal details and password.')}</p>
             </div>
             <SettingsClient

@@ -68,7 +68,7 @@ export default function ResearchClient({ initialResearch, userRole, isLoggedIn }
     return (
         <main className={styles.main}>
             <div className={styles.header}>
-                <h2>{t('Research Hub')}</h2>
+                <h1>{t('Research Hub')}</h1>
                 <p>{t('Academic research, publications, theses, and ongoing scholarly work within AFAQ.')}</p>
                 {canCreate && (
                     <button type="button" className={styles.createBtn} onClick={() => setShowModal(true)}>

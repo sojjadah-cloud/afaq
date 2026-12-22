@@ -36,7 +36,7 @@ export default async function SectionProjects({ stage, sectionSlug }: { stage: S
                     <i className="fa fa-arrow-left" aria-hidden="true"></i> {t('Back to {name}', { name: t(config.title) })}
                 </Link>
                 <div className={styles.breadcrumb}>{t(config.title)}</div>
-                <h2>{t(section.name)}</h2>
+                <h1>{t(section.name)}</h1>
                 <p>{t(section.description)}</p>
                 <span className={styles.headerCount} style={{ color: config.color, background: config.bg }}>
                     {t('{n} projects', { n: projects.length })}

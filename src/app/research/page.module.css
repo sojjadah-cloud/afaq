@@ -18,7 +18,8 @@
     animation: scaleIn 0.6s ease-out;
 }
 
-.header h2 {
+.header h2,
+.header h1 {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -500,7 +501,8 @@
         grid-template-columns: 1fr;
     }
 
-    .header h2 {
+    .header h2,
+.header h1 {
         font-size: 2rem;
     }
 

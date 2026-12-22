@@ -39,7 +39,8 @@
     opacity: 0.5;
 }
 
-.pageHeader h2 {
+.pageHeader h2,
+.pageHeader h1 {
     font-size: 2.5rem;
     color: var(--gold-dark);
     margin-bottom: 0.5rem;

@@ -16,7 +16,8 @@
     box-shadow: var(--shadow);
 }
 
-.pageHeader h2 {
+.pageHeader h2,
+.pageHeader h1 {
     font-size: 2rem;
     color: var(--gold-dark);
     font-weight: 800;

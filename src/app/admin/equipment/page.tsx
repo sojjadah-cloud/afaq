@@ -24,7 +24,7 @@ export default async function AdminEquipmentPage() {
     return (
         <main className={styles.main}>
             <div className={styles.header}>
-                <h2>{t('Equipment Management')}</h2>
+                <h1>{t('Equipment Management')}</h1>
                 <p>{t('Workshops, labs, tools and the technicians responsible for them')}</p>
             </div>
             <AdminNav />

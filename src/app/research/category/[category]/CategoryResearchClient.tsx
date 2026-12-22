@@ -58,9 +58,9 @@ export default function CategoryResearchClient({ category, items, userRole, isLo
             </Link>
 
             <div className={styles.header}>
-                <h2>
+                <h1>
                     <i className={`fa-solid ${CATEGORY_META[category]?.icon || 'fa-folder'}`} aria-hidden="true"></i> {t(category)}
-                </h2>
+                </h1>
                 <p>{t(CATEGORY_META[category]?.desc || 'Research entries in this category')}</p>
             </div>
 

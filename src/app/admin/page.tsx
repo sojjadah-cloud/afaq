@@ -120,7 +120,7 @@ export default async function AdminDashboard() {
     return (
         <main className={styles.main}>
             <div className={styles.header}>
-                <h2>{t('Admin Control Panel')}</h2>
+                <h1>{t('Admin Control Panel')}</h1>
                 <p>{t('System overview and management')}</p>
             </div>
 

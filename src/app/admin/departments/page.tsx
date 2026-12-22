@@ -44,7 +44,7 @@ export default async function AdminDepartmentsPage() {
     return (
         <main className={styles.main}>
             <div className={styles.header}>
-                <h2>{t('Departments')}</h2>
+                <h1>{t('Departments')}</h1>
                 <p>{t('Academic departments and their programmes')}</p>
             </div>
             <AdminNav />

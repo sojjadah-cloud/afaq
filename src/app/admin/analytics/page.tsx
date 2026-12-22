@@ -97,7 +97,7 @@ export default async function AnalyticsPage() {
     return (
         <main className={styles.main}>
             <div className={styles.header}>
-                <h2>{t('Analytics')}</h2>
+                <h1>{t('Analytics')}</h1>
                 <p>{t('Platform statistics and insights')}</p>
             </div>
 

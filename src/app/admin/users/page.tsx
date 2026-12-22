@@ -42,7 +42,7 @@ export default async function AdminUsersPage() {
     return (
         <main className={styles.main}>
             <div className={styles.header}>
-                <h2>{t('Users')}</h2>
+                <h1>{t('Users')}</h1>
                 <p>{t('Accounts, roles and access')}</p>
             </div>
             <AdminNav />

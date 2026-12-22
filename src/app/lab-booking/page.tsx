@@ -24,7 +24,7 @@ function NotFoundState({ title, text, t }: { title: string; text: string; t: TFu
     return (
         <main className={styles.main}>
             <div className={styles.errorState}>
-                <h2>{t(title)}</h2>
+                <h1>{t(title)}</h1>
                 <p>{t(text)}</p>
                 <Link href="/equipment" className={styles.backLink}>{t('Go to Workshops, Labs & Tools')}</Link>
             </div>
@@ -77,7 +77,7 @@ export default async function LabBookingPage({
                 <Link href={`/equipment/${lab.categoryId}`} className={styles.backLink}>
                     <i className="fa-solid fa-arrow-left" aria-hidden="true"></i> {t('Back to {name}', { name: t(lab.categoryLabel) })}
                 </Link>
-                <h2>{t(heading.verb, { name: lab.name })}</h2>
+                <h1>{t(heading.verb, { name: lab.name })}</h1>
                 <p>{t(heading.text)}</p>
             </div>
 

@@ -38,7 +38,8 @@
   z-index: 0;
 }
 
-.pageHeader h2 {
+.pageHeader h2,
+.pageHeader h1 {
   font-size: 2.25rem;
   color: var(--gold-dark);
   margin-bottom: 0.4rem;
@@ -367,7 +368,8 @@
     margin: 1rem;
   }
 
-  .pageHeader h2 {
+  .pageHeader h2,
+.pageHeader h1 {
     font-size: 2rem;
   }
 }

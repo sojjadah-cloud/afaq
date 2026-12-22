@@ -31,7 +31,7 @@ export default async function EquipmentPage() {
     return (
         <main className={styles.main}>
             <div className={styles.header}>
-                <h2>{t('Workshops, Labs & Tools')}</h2>
+                <h1>{t('Workshops, Labs & Tools')}</h1>
                 <p>{t('Club workshops, external workshops, specialised labs and tools you can borrow for your project.')}</p>
                 <div className={styles.headerAction}>
                     <TechnicianRequest resources={resources} minDate={todayInOman()} />

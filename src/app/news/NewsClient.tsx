@@ -88,7 +88,7 @@ export default function NewsClient({ items, counts, active, userRole, isLoggedIn
     return (
         <main className={styles.main}>
             <div className={styles.header}>
-                <h2>{t('News & Achievements')}</h2>
+                <h1>{t('News & Achievements')}</h1>
                 <p>{t('Latest updates, milestones and wins from the AFAQ Scientific Club.')}</p>
                 {canCreate && (
                     <button type="button" className={styles.createBtn} onClick={() => setShowModal(true)}>

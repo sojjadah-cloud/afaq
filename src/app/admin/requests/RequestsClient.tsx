@@ -115,7 +115,7 @@ export default function RequestsClient({ initialRegistrations, initialMessages }
     return (
         <main className={styles.main}>
             <div className={styles.header}>
-                <h2>{t('Requests & Messages')}</h2>
+                <h1>{t('Requests & Messages')}</h1>
                 <p>{t('Club registrations and contact messages')}</p>
             </div>
 
