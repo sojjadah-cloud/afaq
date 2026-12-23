@@ -2,6 +2,7 @@ import React, { useRef, useState, useEffect } from 'react'
 import styles from './MarkdownEditor.module.css'
 import { uploadImage } from '@/actions/upload'
 import { useT } from '@/i18n/client'
+import { notify } from '@/components/Toast'
 
 interface MarkdownEditorProps {
     value?: string
@@ -125,7 +126,7 @@ export default function MarkdownEditor({
 
     const handleImageUpload = async (file: File) => {
         if (!file.type.startsWith('image/')) {
-            alert(t('Please upload an image file.'))
+            notify.error(t('Please upload an image file.'))
             return
         }
 
@@ -141,13 +142,13 @@ export default function MarkdownEditor({
             const result = await uploadImage(formData)
 
             if (result.error) {
-                alert(t(result.error))
+                notify.error(t(result.error))
             } else if (result.url) {
                 insertText(`\n![${file.name}](${result.url})\n`, '')
             }
         } catch (error) {
             console.error('Compression/Upload error:', error)
-            alert(t('Failed to process image.'))
+            notify.error(t('Failed to process image.'))
         }
 
         setIsUploading(false)

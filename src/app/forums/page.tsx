@@ -15,7 +15,7 @@ export default async function ForumsPage() {
     return (
         <main className={styles.main}>
             <div className={styles.header}>
-                <h2>{t('Community Forums')}</h2>
+                <h1>{t('Community Forums')}</h1>
                 <p>{t('Engage with fellow innovators, share ideas, and collaborate on projects')}</p>
             </div>
 

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import styles from '../admin.module.css'
 import { deleteLabItem, saveLabCategory, saveLabItem } from '@/actions/admin'
 import { useT } from '@/i18n/client'
+import { notify } from '@/components/Toast'
 
 export interface AdminCategory {
     id: string
@@ -63,7 +64,7 @@ export default function EquipmentAdminClient({ categories, labs }: { categories:
     const remove = async (lab: AdminLab) => {
         if (!confirm(t('Delete "{name}"? This cannot be undone.', { name: lab.name }))) return
         const result = await deleteLabItem(lab.id)
-        if (result.error) alert(t(result.error))
+        if (result.error) notify.error(t(result.error))
         else router.refresh()
     }
 

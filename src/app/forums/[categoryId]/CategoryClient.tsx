@@ -81,9 +81,9 @@ export default function CategoryClient({ category, topics, isLoggedIn }: Categor
             </div>
 
             <div className={styles.header} style={{ background: `linear-gradient(135deg, white 0%, ${category.color}15 100%)` }}>
-                <h2 style={{ background: `linear-gradient(to right, ${category.color}, ${category.color}99)`, WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>
+                <h1 style={{ background: `linear-gradient(to right, ${category.color}, ${category.color}99)`, WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>
                     <i className={`fa ${category.icon}`} aria-hidden="true"></i> {t(category.name)}
-                </h2>
+                </h1>
                 <p>{t(category.description)}</p>
             </div>
 

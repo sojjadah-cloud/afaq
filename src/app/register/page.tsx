@@ -27,6 +27,7 @@ export default function RegisterPage() {
     const [error, setError] = useState('')
     const [loading, setLoading] = useState(false)
     const [showPassword, setShowPassword] = useState(false)
+    const [mismatch, setMismatch] = useState(false)
     const [departments, setDepartments] = useState<Department[]>([])
     const [programmes, setProgrammes] = useState<Programme[]>([])
     const [selectedDept, setSelectedDept] = useState('')
@@ -34,7 +35,7 @@ export default function RegisterPage() {
 
     useEffect(() => {
         async function loadData() {
-            const data = await getDepartmentsAndProgrammes()
+            const data = await getDepartmentsAndProgrammes().catch(() => ({ departments: [], programmes: [] }))
             setDepartments(data.departments as Department[])
             setProgrammes(data.programmes as Programme[])
         }
@@ -52,10 +53,16 @@ export default function RegisterPage() {
     async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
         e.preventDefault()
         setError('')
+        const form = e.currentTarget
+        if (form.password.value !== form.confirmPassword.value) {
+            setMismatch(true)
+            form.confirmPassword.focus()
+            return
+        }
         setLoading(true)
 
         const formData = new FormData(e.currentTarget)
-        const result = await registerUser(formData)
+        const result = await registerUser(formData).catch(() => ({ error: 'Something went wrong. Please try again.' }))
 
         if (result?.error) {
             setError(t(result.error))
@@ -250,6 +257,11 @@ export default function RegisterPage() {
                                     required
                                     minLength={8}
                                     autoComplete="new-password"
+                                    aria-describedby="passwordHelp"
+                                    onChange={e => {
+                                        const confirm = e.currentTarget.form?.confirmPassword as HTMLInputElement | undefined
+                                        if (confirm?.value) setMismatch(e.currentTarget.value !== confirm.value)
+                                    }}
                                 />
                                 <button
                                     type="button"
@@ -260,6 +272,7 @@ export default function RegisterPage() {
                                     <i className={`fa ${showPassword ? 'fa-eye-slash' : 'fa-eye'}`} aria-hidden="true"></i>
                                 </button>
                             </div>
+                            <p id="passwordHelp" className={styles.hint}>{t('At least 8 characters, with letters and numbers.')}</p>
                         </div>
 
                         <div className={styles.inputGroup}>
@@ -274,7 +287,19 @@ export default function RegisterPage() {
                                 required
                                 minLength={8}
                                 autoComplete="new-password"
+                                aria-invalid={mismatch || undefined}
+                                aria-describedby={mismatch ? 'confirmError' : undefined}
+                                onChange={e => {
+                                    const pw = (e.currentTarget.form?.password as HTMLInputElement | undefined)?.value ?? ''
+                                    // Only flag once the user has typed as much as the password, not on every keystroke.
+                                    setMismatch(e.currentTarget.value.length >= pw.length && e.currentTarget.value !== pw)
+                                }}
                             />
+                            {mismatch && (
+                                <p id="confirmError" className={styles.fieldError}>
+                                    <i className="fa fa-circle-exclamation" aria-hidden="true"></i> {t('Passwords do not match')}
+                                </p>
+                            )}
                         </div>
 
                         {error && (

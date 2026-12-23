@@ -35,11 +35,12 @@ export default async function Header() {
 
     return (
         <header className={styles.header}>
-            <h1>
+            {/* The site name is not the page heading: every page has its own single <h1>. */}
+            <p className={styles.siteTitle}>
                 <Link href="/" className={styles.brand}>
                     {t('AFAQ Innovation Portal')}<span className={styles.titleSuffix}> – {t('Military Technological College')}</span>
                 </Link>
-            </h1>
+            </p>
             <div className={styles.headerCenter}>
                 <SearchBar />
             </div>

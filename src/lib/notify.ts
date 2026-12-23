@@ -7,7 +7,7 @@ export async function createNotification(userId: string, type: string, title: st
         await query(
             `INSERT INTO notifications (id, userId, type, title, message, link, isRead, createdAt)
              VALUES (?, ?, ?, ?, ?, ?, 0, NOW())`,
-            [`notif_${Date.now()}_${randomBytes(4).toString('hex')}`, userId, type, title, message || null, link || null]
+            [`notif_${randomBytes(12).toString('hex')}`, userId, type, title, message || null, link || null]
         )
     } catch (error) {
         console.error('Failed to create notification:', error)

@@ -7,6 +7,7 @@ import styles from './page.module.css'
 import { createNews, deleteNews } from '@/actions/news'
 import { uploadImage } from '@/actions/upload'
 import { useT, useFormatDay } from '@/i18n/client'
+import { notify } from '@/components/Toast'
 
 export interface NewsItem {
     id: string
@@ -80,14 +81,14 @@ export default function NewsClient({ items, counts, active, userRole, isLoggedIn
     const handleDelete = async (id: string) => {
         if (!confirm(t('Delete this entry?'))) return
         const result = await deleteNews(id)
-        if (result.error) alert(t(result.error))
+        if (result.error) notify.error(t(result.error))
         else router.refresh()
     }
 
     return (
         <main className={styles.main}>
             <div className={styles.header}>
-                <h2>{t('News & Achievements')}</h2>
+                <h1>{t('News & Achievements')}</h1>
                 <p>{t('Latest updates, milestones and wins from the AFAQ Scientific Club.')}</p>
                 {canCreate && (
                     <button type="button" className={styles.createBtn} onClick={() => setShowModal(true)}>

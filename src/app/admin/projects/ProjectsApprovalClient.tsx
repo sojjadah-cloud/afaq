@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { adminApproveProject, adminValidateCompletion, adminRejectProject } from '@/actions/projects'
 import styles from '../admin.module.css'
 import { useT } from '@/i18n/client'
+import { notify } from '@/components/Toast'
 
 interface Project {
     id: string
@@ -39,7 +40,7 @@ export default function ProjectsApprovalClient({ projects }: { projects: Project
         if (!confirm(t('Approve this project to start development?'))) return
         setLoading(projectId)
         const result = await adminApproveProject(projectId)
-        if (result.error) alert(t(result.error))
+        if (result.error) notify.error(t(result.error))
         setLoading(null)
         router.refresh()
     }
@@ -48,7 +49,7 @@ export default function ProjectsApprovalClient({ projects }: { projects: Project
         if (!confirm(t('Mark this project as completed?'))) return
         setLoading(projectId)
         const result = await adminValidateCompletion(projectId)
-        if (result.error) alert(t(result.error))
+        if (result.error) notify.error(t(result.error))
         setLoading(null)
         router.refresh()
     }
@@ -56,7 +57,7 @@ export default function ProjectsApprovalClient({ projects }: { projects: Project
     async function handleReject(projectId: string) {
         setLoading(projectId)
         const result = await adminRejectProject(projectId, rejectReason)
-        if (result.error) alert(t(result.error))
+        if (result.error) notify.error(t(result.error))
         setRejectingId(null)
         setRejectReason('')
         setLoading(null)

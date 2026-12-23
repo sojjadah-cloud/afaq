@@ -96,7 +96,7 @@ export default function ProjectsPage({ initialCounts, sections, openCreate = fal
         <main className={styles.main}>
             <div className={styles.pageHeader}>
                 <div>
-                    <h2>{t('Innovation Projects')}</h2>
+                    <h1>{t('Innovation Projects')}</h1>
                     <p>
                         {t('Browse projects by stage: new ideas (Start), active development, or completed innovations.')}
                     </p>

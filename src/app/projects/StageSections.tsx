@@ -25,7 +25,7 @@ export default async function StageSections({ stage }: { stage: StageKey }) {
                 <Link href="/projects" className={styles.backLink}>
                     <i className="fa fa-arrow-left" aria-hidden="true"></i> {t('Back to Projects')}
                 </Link>
-                <h2>{t(config.title)}</h2>
+                <h1>{t(config.title)}</h1>
                 <p>{t(config.desc)}</p>
                 <span className={styles.headerCount} style={{ color: config.color, background: config.bg }}>
                     {t('{n} projects across {s} sections', { n: total, s: sections.length })}

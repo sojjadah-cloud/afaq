@@ -1,12 +1,14 @@
 'use server'
 
-import { query } from '@/lib/db'
+import { query, transaction } from '@/lib/db'
 import { getSession } from '@/lib/auth'
 import bcrypt from 'bcrypt'
 import { redirect } from 'next/navigation'
 import { headers } from 'next/headers'
 import { RowDataPacket } from '@/lib/types'
 import { randomBytes } from 'crypto'
+import { newId } from '@/lib/validate'
+import { safeNext } from '@/lib/redirect'
 import { getT } from '@/i18n/server'
 
 interface User extends RowDataPacket {
@@ -20,26 +22,45 @@ interface User extends RowDataPacket {
 }
 
 // ---------------------------------------------------------------- brute-force protection
-const MAX_ATTEMPTS = 5
+// Failures are counted per (account + client IP) and per client IP. Locking an
+// account for everyone after 5 failures let anyone lock out a person whose
+// military ID they knew; now only the IP doing the guessing is slowed down.
+const MAX_ATTEMPTS_PER_ACCOUNT = 5
+const MAX_ATTEMPTS_PER_IP = 20
 const LOCK_MS = 15 * 60 * 1000
-const failures = new Map<string, { count: number; lockedUntil: number }>()
+const MAX_TRACKED = 10_000
+const failures = new Map<string, { count: number; lockedUntil: number; firstAt: number }>()
 
 function lockedFor(key: string) {
     const entry = failures.get(key)
     if (!entry) return 0
-    const remaining = entry.lockedUntil - Date.now()
-    if (remaining <= 0 && entry.lockedUntil) {
+    const now = Date.now()
+    if ((entry.lockedUntil && entry.lockedUntil <= now) || (!entry.lockedUntil && now - entry.firstAt > LOCK_MS)) {
         failures.delete(key)
         return 0
     }
-    return Math.max(0, remaining)
+    return Math.max(0, entry.lockedUntil - now)
 }
 
-function recordFailure(key: string) {
-    const entry = failures.get(key) || { count: 0, lockedUntil: 0 }
+function recordFailure(key: string, limit: number) {
+    if (failures.size >= MAX_TRACKED) {
+        // Keep memory bounded: drop expired entries, then the oldest ones.
+        for (const k of failures.keys()) lockedFor(k)
+        while (failures.size >= MAX_TRACKED) failures.delete(failures.keys().next().value as string)
+    }
+    const entry = failures.get(key) || { count: 0, lockedUntil: 0, firstAt: Date.now() }
     entry.count += 1
-    if (entry.count >= MAX_ATTEMPTS) entry.lockedUntil = Date.now() + LOCK_MS
+    if (entry.count >= limit) entry.lockedUntil = Date.now() + LOCK_MS
     failures.set(key, entry)
+}
+
+// The client address as seen by the platform's proxy. The proxy appends the
+// real peer address to X-Forwarded-For, so the right-most entry is the one it
+// vouches for; anything to its left was sent by the client and can be forged.
+async function clientIp() {
+    const h = await headers()
+    const forwarded = (h.get('x-forwarded-for') || '').split(',').map(p => p.trim()).filter(Boolean)
+    return forwarded[forwarded.length - 1] || h.get('x-real-ip') || 'local'
 }
 
 // bcrypt work is done even for unknown accounts so response time doesn't reveal which IDs exist.
@@ -51,12 +72,6 @@ function homeFor(role: string) {
     return '/'
 }
 
-// Only allow returning to a path on this site.
-function safeNext(next: string | null) {
-    if (!next || !next.startsWith('/') || next.startsWith('//') || next.startsWith('/login')) return null
-    return next
-}
-
 export async function loginUser(formData: FormData) {
     const identifier = String(formData.get('militaryId') || '').trim()
     const password = String(formData.get('password') || '')
@@ -66,9 +81,10 @@ export async function loginUser(formData: FormData) {
         return { error: 'Enter your military ID and password' }
     }
 
-    const ip = ((await headers()).get('x-forwarded-for') || '').split(',')[0].trim() || 'local'
-    const keys = [`id:${identifier.toLowerCase()}`, `ip:${ip}`]
-    const wait = Math.max(...keys.map(lockedFor))
+    const ip = await clientIp()
+    const accountKey = `id:${identifier.toLowerCase()}|ip:${ip}`
+    const ipKey = `ip:${ip}`
+    const wait = Math.max(lockedFor(accountKey), lockedFor(ipKey))
     if (wait > 0) {
         const { t } = await getT()
         return { error: t('Too many failed attempts. Try again in {n} minutes.', { n: Math.ceil(wait / 60000) }) }
@@ -89,14 +105,15 @@ export async function loginUser(formData: FormData) {
         }
 
         if (!user || !valid) {
-            keys.forEach(recordFailure)
+            recordFailure(accountKey, MAX_ATTEMPTS_PER_ACCOUNT)
+            recordFailure(ipKey, MAX_ATTEMPTS_PER_IP)
             return { error: 'Incorrect military ID or password' }
         }
         if (!user.isActive) {
             return { error: 'This account has been deactivated. Please contact the club administrator.' }
         }
 
-        keys.forEach(k => failures.delete(k))
+        failures.delete(accountKey)
 
         const session = await getSession()
         session.userId = user.id
@@ -158,6 +175,9 @@ export async function registerUser(formData: FormData) {
     if (password !== confirmPassword) {
         return { error: 'Passwords do not match' }
     }
+    if (yearLevel && !['Level 1', 'Level 2', 'Level 3', 'Level 4', 'Graduate'].includes(yearLevel)) {
+        return { error: 'Choose a valid year level' }
+    }
 
     try {
         const existing = await query<User[]>('SELECT id FROM users WHERE upper(militaryId) = upper(?) OR lower(email) = ?', [militaryId, email])
@@ -170,18 +190,29 @@ export async function registerUser(formData: FormData) {
         }
 
         const hashedPassword = await bcrypt.hash(password, 10)
-        const userId = `usr_${Date.now()}_${randomBytes(3).toString('hex')}`
+        const userId = newId('usr')
 
-        await query(
-            `INSERT INTO users (id, militaryId, email, password, role, isActive, sessionVersion, createdAt, updatedAt)
-             VALUES (?, ?, ?, ?, 'STUDENT', 1, 0, NOW(), NOW())`,
-            [userId, militaryId, email, hashedPassword]
-        )
-        await query(
-            `INSERT INTO student_profiles (id, userId, fullName, departmentId, programmeId, yearLevel, createdAt, updatedAt)
-             VALUES (?, ?, ?, ?, ?, ?, NOW(), NOW())`,
-            [`sp_${Date.now()}_${randomBytes(3).toString('hex')}`, userId, fullName, departmentId, programmeId, yearLevel || null]
-        )
+        // The account and its profile are created together, and the duplicate
+        // check is repeated inside the transaction so two simultaneous sign-ups
+        // with the same ID cannot both succeed.
+        const created = transaction(tx => {
+            const taken = tx.get('SELECT id FROM users WHERE upper(militaryId) = upper(?) OR lower(email) = ?', [militaryId, email])
+            if (taken) return false
+            tx.run(
+                `INSERT INTO users (id, militaryId, email, password, role, isActive, sessionVersion, createdAt, updatedAt)
+                 VALUES (?, ?, ?, ?, 'STUDENT', 1, 0, NOW(), NOW())`,
+                [userId, militaryId, email, hashedPassword]
+            )
+            tx.run(
+                `INSERT INTO student_profiles (id, userId, fullName, departmentId, programmeId, yearLevel, createdAt, updatedAt)
+                 VALUES (?, ?, ?, ?, ?, ?, NOW(), NOW())`,
+                [newId('sp'), userId, fullName, departmentId, programmeId, yearLevel || null]
+            )
+            return true
+        })
+        if (!created) {
+            return { error: 'An account with this military ID or email already exists' }
+        }
 
         const session = await getSession()
         session.userId = userId
@@ -196,7 +227,7 @@ export async function registerUser(formData: FormData) {
             await query(
                 `INSERT INTO audit_logs (id, userId, action, tableName, recordId, newData, createdAt)
                  VALUES (?, ?, ?, ?, ?, ?, NOW())`,
-                [`log_${Date.now()}`, userId, 'USER_REGISTERED', 'users', userId, JSON.stringify({ militaryId, fullName, departmentId })]
+                [newId('log'), userId, 'USER_REGISTERED', 'users', userId, JSON.stringify({ militaryId, fullName, departmentId })]
             )
         } catch { /* audit log is non-critical */ }
 

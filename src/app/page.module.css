@@ -55,7 +55,7 @@
 .visionStatement {
     font-size: 1.4rem;
     line-height: 1.6;
-    color: #cbd5e1;
+    color: var(--muted);
     font-style: italic;
     opacity: 0.9;
 }
@@ -194,7 +194,7 @@
     width: 6px;
     height: 24px;
     border-radius: 3px;
-    background: var(--gold);
+    background: var(--gold-text);
 }
 
 .seeAll {
@@ -482,7 +482,7 @@
 
 .trackCard > i {
     font-size: 1.5rem;
-    color: var(--gold);
+    color: var(--gold-text);
     margin-bottom: 0.75rem;
 }
 
@@ -654,7 +654,7 @@
 
 .registerCtaBtn {
     flex-shrink: 0;
-    background: var(--gold);
+    background: var(--gold-text);
     color: white;
     padding: 0.85rem 1.75rem;
     border: none;
@@ -901,7 +901,7 @@
 }
 
 .submitBtn {
-    background: var(--gold) !important;
+    background: var(--gold-text) !important;
     color: white !important;
 }
 

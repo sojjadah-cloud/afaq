@@ -8,6 +8,7 @@ import { initials } from '@/lib/utils'
 import { createForumReply, deleteForumPost, getMuteSettings, updateMuteSettings } from '@/actions/forum'
 import { useT, useLang } from '@/i18n/client'
 import { localeOf } from '@/i18n/core'
+import { notify } from '@/components/Toast'
 
 interface Reply {
     id: string
@@ -148,7 +149,7 @@ export default function TopicClient({ topic, isLoggedIn, userId, userRole }: Top
 
         const result = await deleteForumPost(postId)
         if (result.error) {
-            alert(t(result.error))
+            notify.error(t(result.error))
         } else {
             if (postId === topic.id) {
                 router.push(`/forums/${topic.categoryId}`)

@@ -25,7 +25,7 @@ export default async function AdminProjectsPage() {
     return (
         <main className={styles.main}>
             <div className={styles.header}>
-                <h2>{t('Project Approvals')}</h2>
+                <h1>{t('Project Approvals')}</h1>
                 <p>{t('Review and approve project submissions and completion requests')}</p>
             </div>
 

@@ -9,6 +9,7 @@ import { updateContactStatus } from '@/actions/contact'
 import AdminNav from '@/components/AdminNav'
 import ExportButton from '@/components/ExportButton'
 import { useT, useFormatDay } from '@/i18n/client'
+import { notify } from '@/components/Toast'
 
 const STATUS_LABELS: Record<string, string> = {
     PENDING: 'Pending', APPROVED: 'Approved', REJECTED: 'Rejected',
@@ -67,10 +68,13 @@ export default function RequestsClient({ initialRegistrations, initialMessages }
         : initialMessages.filter(m => m.status === msgFilter)
 
     const handleRegAction = async (regId: string, status: 'APPROVED' | 'REJECTED') => {
+        // Rejecting cannot be undone, so ask first (the buttons sit side by side).
+        if (status === 'REJECTED' && !confirm(t('Reject this registration? This cannot be undone.'))) return
         setLoading(regId)
-        const result = await updateRegistrationStatus(regId, status)
+        const result: { error?: string } = await updateRegistrationStatus(regId, status)
+            .catch(() => ({ error: 'Something went wrong. Please try again.' }))
         if (result.error) {
-            alert(t(result.error))
+            notify.error(t(result.error))
         }
         setLoading(null)
         setSelectedItem(null)
@@ -79,9 +83,10 @@ export default function RequestsClient({ initialRegistrations, initialMessages }
 
     const handleMsgAction = async (msgId: string, status: 'READ' | 'REPLIED' | 'CLOSED') => {
         setLoading(msgId)
-        const result = await updateContactStatus(msgId, status)
+        const result: { error?: string } = await updateContactStatus(msgId, status)
+            .catch(() => ({ error: 'Something went wrong. Please try again.' }))
         if (result.error) {
-            alert(t(result.error))
+            notify.error(t(result.error))
         }
         setLoading(null)
         setSelectedItem(null)
@@ -110,7 +115,7 @@ export default function RequestsClient({ initialRegistrations, initialMessages }
     return (
         <main className={styles.main}>
             <div className={styles.header}>
-                <h2>{t('Requests & Messages')}</h2>
+                <h1>{t('Requests & Messages')}</h1>
                 <p>{t('Club registrations and contact messages')}</p>
             </div>
 

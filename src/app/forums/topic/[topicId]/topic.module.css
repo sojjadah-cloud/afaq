@@ -69,7 +69,7 @@
 .postDate {
     display: block;
     font-size: 0.8rem;
-    color: #94a3b8;
+    color: var(--muted);
 }
 
 .headerActions {
@@ -167,7 +167,7 @@
 }
 
 .postStats {
-    color: #94a3b8;
+    color: var(--muted);
     font-size: 0.85rem;
 }
 
@@ -441,7 +441,7 @@
 .replyDate {
     display: block;
     font-size: 0.75rem;
-    color: #94a3b8;
+    color: var(--muted);
 }
 
 .replyActions {
@@ -452,7 +452,7 @@
 
 .replyNumber {
     font-size: 0.75rem;
-    color: #cbd5e1;
+    color: var(--muted);
     font-weight: 600;
 }
 
@@ -593,7 +593,7 @@
 
 .userCardStats {
     font-size: 0.75rem;
-    color: #94a3b8;
+    color: var(--muted);
 }
 
 .userCardStats span {

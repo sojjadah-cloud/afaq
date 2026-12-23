@@ -83,7 +83,7 @@ export default async function StaffDashboard() {
     return (
         <main className={styles.main}>
             <div className={styles.header}>
-                <h2>{t('Staff Dashboard')}</h2>
+                <h1>{t('Staff Dashboard')}</h1>
                 <p>{t('Pending approvals and management')}</p>
             </div>
 

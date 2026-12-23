@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+    branches: [main, audit-fixes]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      # Tests use Node's built-in runner and a throwaway database seeded from data/seed.sql.
+      - run: npm test
+      - run: npm run build
+      # The codebase still has pre-existing lint errors (see AUDIT_REPORT); report them
+      # without failing the run until they are cleaned up.
+      - run: npm run lint
+        continue-on-error: true

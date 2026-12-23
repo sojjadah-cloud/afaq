@@ -18,7 +18,8 @@
     animation: slideDown 0.6s ease-out;
 }
 
-.header h2 {
+.header h2,
+.header h1 {
     font-size: 2.5rem;
     color: var(--gold-dark);
     margin-bottom: 1rem;
@@ -115,14 +116,14 @@
     justify-content: center;
     margin-bottom: 1.5rem;
     font-size: 2rem;
-    color: var(--gold);
+    color: var(--gold-text);
     box-shadow: 0 4px 10px rgba(147, 128, 41, 0.15);
     transition: transform 0.3s ease;
 }
 
 .card:hover .iconWrapper {
     transform: scale(1.1) rotate(5deg);
-    background: var(--gold);
+    background: var(--gold-text);
     color: white;
 }
 
@@ -216,7 +217,7 @@
 }
 
 .labAction {
-    color: var(--gold);
+    color: var(--gold-text);
     font-size: 1.1rem;
 }
 
@@ -306,7 +307,7 @@
 }
 
 .categoryCard:hover .iconWrapper {
-    background: var(--gold);
+    background: var(--gold-text);
     color: white;
 }
 
@@ -341,7 +342,7 @@
 }
 
 .technician i {
-    color: var(--gold);
+    color: var(--gold-text);
     margin-inline-end: 0.25rem;
 }
 
@@ -448,7 +449,7 @@
 }
 
 .labMeta i {
-    color: var(--gold);
+    color: var(--gold-text);
     width: 16px;
 }
 
@@ -478,7 +479,8 @@
         margin-bottom: 1.5rem;
     }
 
-    .header h2 {
+    .header h2,
+.header h1 {
         font-size: 1.8rem;
     }
 

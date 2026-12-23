@@ -1,10 +1,10 @@
 'use server'
 
-import { getSession } from '@/lib/auth'
+import { getVerifiedSession } from '@/lib/session'
 import { saveUpload, IMAGE_EXTENSIONS } from '@/lib/files'
 
 export async function uploadImage(formData: FormData) {
-    const session = await getSession()
+    const session = await getVerifiedSession()
     if (!session.isLoggedIn) {
         return { error: 'Not authenticated' }
     }

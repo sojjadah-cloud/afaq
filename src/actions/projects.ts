@@ -1,26 +1,29 @@
 'use server'
 
-import { query } from '@/lib/db'
-import { getSession } from '@/lib/auth'
+import { query, transaction } from '@/lib/db'
+import { getVerifiedSession } from '@/lib/session'
 import { revalidatePath } from 'next/cache'
 import { RowDataPacket } from '@/lib/types'
 import { getProjectSection } from '@/lib/sections'
 import { saveUpload, FORM_EXTENSIONS, ATTACHMENT_EXTENSIONS } from '@/lib/files'
-import { getActiveUser } from '@/lib/session'
 import { createNotification } from '@/lib/notify'
-import { randomBytes } from 'crypto'
+import { newId } from '@/lib/validate'
 import { getT } from '@/i18n/server'
 
 export async function createProject(formData: FormData) {
-    const session = await getSession()
+    const session = await getVerifiedSession()
     if (!session.isLoggedIn) return { error: 'Not authenticated' }
 
     const title = String(formData.get('title') || '').trim()
     const description = String(formData.get('description') || '').trim()
     const titleAr = String(formData.get('titleAr') || '').trim()
     const descriptionAr = String(formData.get('descriptionAr') || '').trim()
-    const category = formData.get('category') as string
-    const status = formData.get('status') === 'DEVELOPMENT' ? 'DEVELOPMENT' : 'START'
+    const category = String(formData.get('category') || '').trim()
+    // Students cannot skip the approval workflow: asking to start "in development"
+    // submits the project for approval instead. Staff and admins may start it directly.
+    const wantsDevelopment = formData.get('status') === 'DEVELOPMENT'
+    const isStaff = session.role === 'ADMIN' || session.role === 'STAFF'
+    const status = wantsDevelopment ? (isStaff ? 'DEVELOPMENT' : 'PENDING_APPROVAL') : 'START'
     const section = await getProjectSection(String(formData.get('section') || ''))
 
     // Validation
@@ -33,6 +36,9 @@ export async function createProject(formData: FormData) {
 
     if (title.length > 200 || titleAr.length > 200) {
         return { error: 'Title must be 200 characters or less' }
+    }
+    if (category.length > 100) {
+        return { error: 'Invalid category' }
     }
 
     const wordCount = Math.max(description.split(/\s+/).length, descriptionAr.split(/\s+/).length)
@@ -50,28 +56,33 @@ export async function createProject(formData: FormData) {
     }
 
     try {
-        const projectId = `proj_${Date.now()}`
+        const projectId = newId('proj')
 
-        await query(
-            `INSERT INTO projects (id, title, titleAr, description, descriptionAr, category, status, progress, departmentId, createdById, createdAt, updatedAt)
-             VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?, NOW(), NOW())`,
-            [projectId, title, titleAr, description, descriptionAr, category, status, section.departmentId, session.userId]
-        )
-
-        await query(
-            `INSERT INTO project_attachments (id, projectId, name, url, type, uploadedAt)
-             VALUES (?, ?, ?, ?, 'DOCUMENT', NOW())`,
-            [`att_${Date.now()}`, projectId, `Application Form - ${form.name}`, form.url]
-        )
-
-        await logProjectEvent(projectId, session.userId, 'Created the project with its application form')
-
-        // Auto-add creator as owner/member
-        await query(
-            `INSERT INTO project_members (id, projectId, userId, role, status, joinedAt)
-             VALUES (?, ?, ?, 'Owner', 'APPROVED', NOW())`,
-            [`pm_${Date.now()}`, projectId, session.userId]
-        )
+        // Project, application form, activity entry and owner membership are
+        // written together or not at all.
+        transaction(tx => {
+            tx.run(
+                `INSERT INTO projects (id, title, titleAr, description, descriptionAr, category, status, progress, departmentId, createdById, createdAt, updatedAt)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?, NOW(), NOW())`,
+                [projectId, title, titleAr, description, descriptionAr, category, status, section.departmentId, session.userId]
+            )
+            tx.run(
+                `INSERT INTO project_attachments (id, projectId, name, url, type, uploadedAt)
+                 VALUES (?, ?, ?, ?, 'DOCUMENT', NOW())`,
+                [newId('att'), projectId, `Application Form - ${form.name}`, form.url]
+            )
+            tx.run(
+                `INSERT INTO project_updates (id, projectId, userId, type, message, createdAt) VALUES (?, ?, ?, 'STATUS', ?, NOW())`,
+                [newId('upd'), projectId, session.userId, status === 'PENDING_APPROVAL'
+                    ? 'Created the project with its application form and submitted it for approval'
+                    : 'Created the project with its application form']
+            )
+            tx.run(
+                `INSERT INTO project_members (id, projectId, userId, role, status, joinedAt)
+                 VALUES (?, ?, ?, 'Owner', 'APPROVED', NOW())`,
+                [newId('pm'), projectId, session.userId]
+            )
+        })
 
         revalidatePath('/projects')
         revalidatePath('/projects/start')
@@ -86,10 +97,14 @@ export async function createProject(formData: FormData) {
 }
 
 export async function joinProject(projectId: string) {
-    const session = await getSession()
+    const session = await getVerifiedSession()
     if (!session.isLoggedIn) return { error: 'Not authenticated' }
 
     try {
+        const project = await query<RowDataPacket[]>('SELECT status FROM projects WHERE id = ?', [projectId])
+        if (!project[0] || project[0].status === 'REJECTED') return { error: 'Project not found' }
+        if (project[0].status === 'COMPLETED') return { error: 'This project is already completed' }
+
         // Check if already a member
         const existing = await query<RowDataPacket[]>(
             'SELECT * FROM project_members WHERE projectId = ? AND userId = ?',
@@ -103,7 +118,7 @@ export async function joinProject(projectId: string) {
         await query(
             `INSERT INTO project_members (id, projectId, userId, role, status, joinedAt) 
              VALUES (?, ?, ?, 'Member', 'PENDING', NOW())`,
-            [`pm_${Date.now()}`, projectId, session.userId]
+            [newId('pm'), projectId, session.userId]
         )
 
         revalidatePath(`/projects/${projectId}`)
@@ -115,7 +130,7 @@ export async function joinProject(projectId: string) {
 }
 
 export async function approveMember(projectId: string, userId: string) {
-    const session = await getSession()
+    const session = await getVerifiedSession()
     // Verify owner
     const project = await query<RowDataPacket[]>('SELECT createdById FROM projects WHERE id = ?', [projectId])
     if (!project[0] || project[0].createdById !== session.userId) {
@@ -123,10 +138,13 @@ export async function approveMember(projectId: string, userId: string) {
     }
 
     try {
-        await query(
-            'UPDATE project_members SET status = \'APPROVED\' WHERE projectId = ? AND userId = ?',
+        const changed = transaction(tx => tx.run(
+            `UPDATE project_members SET status = 'APPROVED' WHERE projectId = ? AND userId = ? AND status = 'PENDING'`,
             [projectId, userId]
-        )
+        ))
+        if (changed === 0) return { error: 'This request is no longer pending' }
+        await createNotification(userId, 'PROJECT_JOIN_APPROVED', 'Join request approved',
+            'You are now a member of the project.', `/projects/${projectId}`)
         revalidatePath(`/projects/${projectId}`)
         return { success: true }
     } catch (error) {
@@ -134,8 +152,34 @@ export async function approveMember(projectId: string, userId: string) {
     }
 }
 
+// The owner can turn down a pending request. The request row is removed, so the
+// student is told and may ask again later; approved members are never touched here.
+export async function declineMember(projectId: string, userId: string) {
+    const session = await getVerifiedSession()
+    if (!session.isLoggedIn) return { error: 'Not authenticated' }
+    const project = await query<RowDataPacket[]>('SELECT createdById FROM projects WHERE id = ?', [projectId])
+    if (!project[0] || project[0].createdById !== session.userId) {
+        return { error: 'Not authorized' }
+    }
+
+    try {
+        const changed = transaction(tx => tx.run(
+            `DELETE FROM project_members WHERE projectId = ? AND userId = ? AND status = 'PENDING'`,
+            [projectId, userId]
+        ))
+        if (changed === 0) return { error: 'This request is no longer pending' }
+        await createNotification(userId, 'PROJECT_JOIN_DECLINED', 'Join request declined',
+            'The project owner did not accept your request to join.', `/projects/${projectId}`)
+        revalidatePath(`/projects/${projectId}`)
+        return { success: true }
+    } catch (error) {
+        console.error('Decline member error:', error)
+        return { error: 'Failed to decline request' }
+    }
+}
+
 export async function editProject(projectId: string, formData: FormData) {
-    const session = await getSession()
+    const session = await getVerifiedSession()
 
     // Verify owner
     const project = await query<RowDataPacket[]>('SELECT createdById, status FROM projects WHERE id = ?', [projectId])
@@ -145,6 +189,9 @@ export async function editProject(projectId: string, formData: FormData) {
 
     if (project[0].status === 'COMPLETED') {
         return { error: 'Cannot edit completed projects' }
+    }
+    if (project[0].status === 'PENDING_APPROVAL' || project[0].status === 'PENDING_COMPLETION') {
+        return { error: 'Cannot edit while pending admin review' }
     }
 
     const title = String(formData.get('title') || '').trim()
@@ -174,7 +221,7 @@ export async function editProject(projectId: string, formData: FormData) {
 }
 
 export async function addAttachment(projectId: string, formData: FormData) {
-    const session = await getSession()
+    const session = await getVerifiedSession()
     if (!session.isLoggedIn) return { error: 'Not authenticated' }
 
     const isStaff = session.role === 'ADMIN' || session.role === 'STAFF'
@@ -200,21 +247,21 @@ export async function addAttachment(projectId: string, formData: FormData) {
         await query(
             `INSERT INTO project_attachments (id, projectId, name, url, type, uploadedAt)
              VALUES (?, ?, ?, ?, ?, NOW())`,
-            [`att_${Date.now()}`, projectId, saved.name, saved.url, saved.isImage ? 'IMAGE' : 'DOCUMENT']
+            [newId('att'), projectId, saved.name, saved.url, saved.isImage ? 'IMAGE' : 'DOCUMENT']
         )
 
         revalidatePath(`/projects/${projectId}`)
         return { success: true }
     } catch (error) {
         console.error('Attachment upload error:', error)
-        return { error: 'Failed to add attachment. ' + (error instanceof Error ? error.message : 'Unknown error') }
+        return { error: 'Failed to add attachment.' }
     }
 }
 
 // ============== PROJECT WORKFLOW ACTIONS ==============
 
 export async function requestApproval(projectId: string) {
-    const session = await getSession()
+    const session = await getVerifiedSession()
     if (!session.isLoggedIn) return { error: 'Not authenticated' }
 
     const project = await query<RowDataPacket[]>('SELECT createdById, status FROM projects WHERE id = ?', [projectId])
@@ -235,7 +282,7 @@ export async function requestApproval(projectId: string) {
             await query(
                 `INSERT INTO audit_logs (id, userId, action, tableName, recordId, newData, createdAt)
                  VALUES (?, ?, ?, ?, ?, ?, NOW())`,
-                [`log_${Date.now()}`, session.userId, 'PROJECT_APPROVAL_REQUESTED', 'projects', projectId, JSON.stringify({ status: 'PENDING_APPROVAL' })]
+                [newId('log'), session.userId, 'PROJECT_APPROVAL_REQUESTED', 'projects', projectId, JSON.stringify({ status: 'PENDING_APPROVAL' })]
             )
         } catch (e) { /* non-critical */ }
 
@@ -249,7 +296,7 @@ export async function requestApproval(projectId: string) {
 }
 
 export async function requestCompletion(projectId: string) {
-    const session = await getSession()
+    const session = await getVerifiedSession()
     if (!session.isLoggedIn) return { error: 'Not authenticated' }
 
     const project = await query<RowDataPacket[]>('SELECT createdById, status FROM projects WHERE id = ?', [projectId])
@@ -270,7 +317,7 @@ export async function requestCompletion(projectId: string) {
             await query(
                 `INSERT INTO audit_logs (id, userId, action, tableName, recordId, newData, createdAt)
                  VALUES (?, ?, ?, ?, ?, ?, NOW())`,
-                [`log_${Date.now()}`, session.userId, 'PROJECT_COMPLETION_REQUESTED', 'projects', projectId, JSON.stringify({ status: 'PENDING_COMPLETION' })]
+                [newId('log'), session.userId, 'PROJECT_COMPLETION_REQUESTED', 'projects', projectId, JSON.stringify({ status: 'PENDING_COMPLETION' })]
             )
         } catch (e) { /* non-critical */ }
 
@@ -284,7 +331,7 @@ export async function requestCompletion(projectId: string) {
 }
 
 export async function transferOwnership(projectId: string, newOwnerId: string) {
-    const session = await getSession()
+    const session = await getVerifiedSession()
     if (!session.isLoggedIn) return { error: 'Not authenticated' }
 
     const project = await query<RowDataPacket[]>('SELECT createdById, status FROM projects WHERE id = ?', [projectId])
@@ -306,12 +353,11 @@ export async function transferOwnership(projectId: string, newOwnerId: string) {
     }
 
     try {
-        // Update project owner
-        await query('UPDATE projects SET createdById = ?, updatedAt = NOW() WHERE id = ?', [newOwnerId, projectId])
-
-        // Update member roles
-        await query('UPDATE project_members SET role = \'Member\' WHERE projectId = ? AND userId = ?', [projectId, session.userId])
-        await query('UPDATE project_members SET role = \'Owner\' WHERE projectId = ? AND userId = ?', [projectId, newOwnerId])
+        transaction(tx => {
+            tx.run('UPDATE projects SET createdById = ?, updatedAt = NOW() WHERE id = ?', [newOwnerId, projectId])
+            tx.run('UPDATE project_members SET role = \'Member\' WHERE projectId = ? AND userId = ?', [projectId, session.userId])
+            tx.run('UPDATE project_members SET role = \'Owner\' WHERE projectId = ? AND userId = ?', [projectId, newOwnerId])
+        })
         await logProjectEvent(projectId, session.userId, 'Transferred project ownership')
 
         // Audit log
@@ -319,7 +365,7 @@ export async function transferOwnership(projectId: string, newOwnerId: string) {
             await query(
                 `INSERT INTO audit_logs (id, userId, action, tableName, recordId, newData, createdAt)
                  VALUES (?, ?, ?, ?, ?, ?, NOW())`,
-                [`log_${Date.now()}`, session.userId, 'PROJECT_OWNERSHIP_TRANSFERRED', 'projects', projectId, JSON.stringify({ newOwnerId })]
+                [newId('log'), session.userId, 'PROJECT_OWNERSHIP_TRANSFERRED', 'projects', projectId, JSON.stringify({ newOwnerId })]
             )
         } catch (e) { /* non-critical */ }
 
@@ -334,7 +380,7 @@ export async function transferOwnership(projectId: string, newOwnerId: string) {
 // ============== ADMIN PROJECT ACTIONS ==============
 
 export async function adminApproveProject(projectId: string) {
-    const session = await getSession()
+    const session = await getVerifiedSession()
     if (!session.isLoggedIn || (session.role !== 'ADMIN' && session.role !== 'STAFF')) {
         return { error: 'Not authorized' }
     }
@@ -345,19 +391,19 @@ export async function adminApproveProject(projectId: string) {
     }
 
     try {
-        await query('UPDATE projects SET status = \'DEVELOPMENT\', updatedAt = NOW() WHERE id = ?', [projectId])
+        const changed = transaction(tx => tx.run(
+            'UPDATE projects SET status = \'DEVELOPMENT\', updatedAt = NOW() WHERE id = ? AND status = \'PENDING_APPROVAL\'',
+            [projectId]
+        ))
+        if (!changed) return { error: 'Project is not pending approval' }
         await logProjectEvent(projectId, session.userId, 'Approved the project; development started')
 
-        // Notify project owner
+        // Notify project owner (never fails the action once the status has changed)
         const proj = await query<RowDataPacket[]>('SELECT createdById, title FROM projects WHERE id = ?', [projectId])
         if (proj[0]) {
-            await query(
-                `INSERT INTO notifications (id, userId, type, title, message, link, createdAt)
-                 VALUES (?, ?, ?, ?, ?, ?, NOW())`,
-                [`notif_${Date.now()}`, proj[0].createdById, 'PROJECT_APPROVED', 'Project Approved!',
+            await createNotification(proj[0].createdById, 'PROJECT_APPROVED', 'Project Approved!',
                 `Your project "${proj[0].title}" has been approved and is now in development.`,
-                `/projects/${projectId}`]
-            )
+                `/projects/${projectId}`)
         }
 
         revalidatePath(`/projects/${projectId}`)
@@ -370,7 +416,7 @@ export async function adminApproveProject(projectId: string) {
 }
 
 export async function adminValidateCompletion(projectId: string) {
-    const session = await getSession()
+    const session = await getVerifiedSession()
     if (!session.isLoggedIn || (session.role !== 'ADMIN' && session.role !== 'STAFF')) {
         return { error: 'Not authorized' }
     }
@@ -381,19 +427,19 @@ export async function adminValidateCompletion(projectId: string) {
     }
 
     try {
-        await query('UPDATE projects SET status = \'COMPLETED\', progress = 100, updatedAt = NOW() WHERE id = ?', [projectId])
+        const changed = transaction(tx => tx.run(
+            'UPDATE projects SET status = \'COMPLETED\', progress = 100, updatedAt = NOW() WHERE id = ? AND status = \'PENDING_COMPLETION\'',
+            [projectId]
+        ))
+        if (!changed) return { error: 'Project is not pending completion validation' }
         await logProjectEvent(projectId, session.userId, 'Confirmed completion; project marked as completed')
 
-        // Notify project owner
+        // Notify project owner (never fails the action once the status has changed)
         const proj = await query<RowDataPacket[]>('SELECT createdById, title FROM projects WHERE id = ?', [projectId])
         if (proj[0]) {
-            await query(
-                `INSERT INTO notifications (id, userId, type, title, message, link, createdAt)
-                 VALUES (?, ?, ?, ?, ?, ?, NOW())`,
-                [`notif_${Date.now()}`, proj[0].createdById, 'PROJECT_COMPLETED', 'Project Completed!',
+            await createNotification(proj[0].createdById, 'PROJECT_COMPLETED', 'Project Completed!',
                 `Your project "${proj[0].title}" has been marked as completed. Congratulations!`,
-                `/projects/${projectId}`]
-            )
+                `/projects/${projectId}`)
         }
 
         revalidatePath(`/projects/${projectId}`)
@@ -407,7 +453,7 @@ export async function adminValidateCompletion(projectId: string) {
 }
 
 export async function adminRejectProject(projectId: string, reason?: string) {
-    const session = await getSession()
+    const session = await getVerifiedSession()
     if (!session.isLoggedIn || (session.role !== 'ADMIN' && session.role !== 'STAFF')) {
         return { error: 'Not authorized' }
     }
@@ -416,6 +462,8 @@ export async function adminRejectProject(projectId: string, reason?: string) {
     if (!project[0]) {
         return { error: 'Project not found' }
     }
+
+    if (reason && reason.length > 1000) return { error: 'Please keep the reason under 1000 characters' }
 
     let newStatus: string
     if (project[0].status === 'PENDING_APPROVAL') {
@@ -427,17 +475,17 @@ export async function adminRejectProject(projectId: string, reason?: string) {
     }
 
     try {
-        await query('UPDATE projects SET status = ?, updatedAt = NOW() WHERE id = ?', [newStatus, projectId])
+        const changed = transaction(tx => tx.run(
+            'UPDATE projects SET status = ?, updatedAt = NOW() WHERE id = ? AND status = ?',
+            [newStatus, projectId, project[0].status]
+        ))
+        if (!changed) return { error: 'Project is not in a pending state' }
         await logProjectEvent(projectId, session.userId, `Returned the request for revision${reason ? `: ${reason}` : ''}`)
 
-        // Notify project owner
-        await query(
-            `INSERT INTO notifications (id, userId, type, title, message, link, createdAt)
-             VALUES (?, ?, ?, ?, ?, ?, NOW())`,
-            [`notif_${Date.now()}`, project[0].createdById, 'PROJECT_REJECTED', 'Project Request Rejected',
+        // Notify project owner (never fails the action once the status has changed)
+        await createNotification(project[0].createdById, 'PROJECT_REJECTED', 'Project Request Rejected',
             `Your project "${project[0].title}" request was not approved.${reason ? ` Reason: ${reason}` : ''}`,
-            `/projects/${projectId}`]
-        )
+            `/projects/${projectId}`)
 
         revalidatePath(`/projects/${projectId}`)
         revalidatePath('/admin/projects')
@@ -449,7 +497,7 @@ export async function adminRejectProject(projectId: string, reason?: string) {
 }
 
 export async function getPendingProjects() {
-    const session = await getSession()
+    const session = await getVerifiedSession()
     if (!session.isLoggedIn || (session.role !== 'ADMIN' && session.role !== 'STAFF')) {
         return []
     }
@@ -476,15 +524,15 @@ async function logProjectEvent(projectId: string, userId: string, message: strin
     try {
         await query(
             `INSERT INTO project_updates (id, projectId, userId, type, message, createdAt) VALUES (?, ?, ?, 'STATUS', ?, NOW())`,
-            [`upd_${Date.now()}_${randomBytes(3).toString('hex')}`, projectId, userId, message]
+            [newId('upd'), projectId, userId, message]
         )
     } catch { /* activity log is non-critical */ }
 }
 
 // Members post progress updates (optionally with a new progress %); staff post technical feedback.
 export async function addProjectUpdate(projectId: string, formData: FormData) {
-    const session = await getSession()
-    const user = await getActiveUser(session)
+    const session = await getVerifiedSession()
+    const user = session.isLoggedIn ? { id: session.userId, role: session.role } : null
     if (!user) return { error: 'Not authenticated' }
 
     const message = String(formData.get('message') || '').trim()
@@ -516,7 +564,7 @@ export async function addProjectUpdate(projectId: string, formData: FormData) {
 
     await query(
         'INSERT INTO project_updates (id, projectId, userId, type, message, progress, createdAt) VALUES (?, ?, ?, ?, ?, ?, NOW())',
-        [`upd_${Date.now()}_${randomBytes(3).toString('hex')}`, projectId, user.id, type, message, progress]
+        [newId('upd'), projectId, user.id, type, message, progress]
     )
     if (progress !== null) {
         await query('UPDATE projects SET progress = ?, updatedAt = NOW() WHERE id = ?', [progress, projectId])
@@ -535,8 +583,8 @@ export async function addProjectUpdate(projectId: string, formData: FormData) {
 }
 
 export async function assignSupervisor(projectId: string, supervisorId: string) {
-    const session = await getSession()
-    const user = await getActiveUser(session)
+    const session = await getVerifiedSession()
+    const user = session.isLoggedIn ? { id: session.userId, role: session.role } : null
     if (!user || (user.role !== 'ADMIN' && user.role !== 'STAFF')) return { error: 'Not authorized' }
 
     const project = await query<RowDataPacket[]>('SELECT title FROM projects WHERE id = ?', [projectId])

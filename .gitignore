@@ -54,3 +54,6 @@ backup.sql
 .vercel
 .env*.local
 .session-secret
+
+# local logs
+error.log

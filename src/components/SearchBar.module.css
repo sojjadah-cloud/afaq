@@ -12,6 +12,7 @@
     background: rgba(255, 255, 255, 0.1);
     border: 1px solid rgba(255, 255, 255, 0.2);
     border-radius: 50px;
+    min-height: 44px;
     padding: 0.5rem 1rem;
     transition: all 0.2s;
 }
@@ -107,7 +108,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    color: var(--gold);
+    color: var(--gold-text);
     font-size: 1rem;
     flex-shrink: 0;
 }
@@ -159,7 +160,7 @@
 
 .noResults i {
     font-size: 1.5rem;
-    color: #cbd5e0;
+    color: var(--muted);
 }
 
 @media (prefers-reduced-motion: reduce) {

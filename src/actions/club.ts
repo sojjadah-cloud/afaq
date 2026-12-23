@@ -1,33 +1,46 @@
 'use server'
 
 import { query } from '@/lib/db'
-import { getSession } from '@/lib/auth'
+import { getVerifiedSession } from '@/lib/session'
 import { revalidatePath } from 'next/cache'
+import { formText, isEmail, newId, tooLong } from '@/lib/validate'
 
 export async function submitClubRegistration(formData: FormData) {
-    const session = await getSession()
+    const session = await getVerifiedSession()
+    if (!session.isLoggedIn) return { error: 'Please log in to join the club' }
 
-    const fullName = formData.get('fullName') as string
-    const email = formData.get('email') as string
-    const phone = formData.get('phone') as string
-    const militaryId = formData.get('militaryId') as string
-    const department = formData.get('department') as string
-    const yearLevel = formData.get('yearLevel') as string
-    const interests = formData.get('interests') as string
-    const motivation = formData.get('motivation') as string
+    const fullName = formText(formData, 'fullName')
+    const email = formText(formData, 'email')
+    const phone = formText(formData, 'phone')
+    const militaryId = formText(formData, 'militaryId')
+    const department = formText(formData, 'department')
+    const yearLevel = formText(formData, 'yearLevel')
+    const interests = formText(formData, 'interests')
+    const motivation = formText(formData, 'motivation')
 
     if (!fullName || !email || !militaryId || !department) {
         return { error: 'Please fill in all required fields' }
     }
+    if (!isEmail(email)) return { error: 'Please enter a valid email address' }
+    if (tooLong(fullName, 150) || tooLong(phone, 40) || tooLong(militaryId, 40) || tooLong(department, 150) ||
+        tooLong(yearLevel, 20) || tooLong(interests, 1000) || tooLong(motivation, 2000)) {
+        return { error: 'One of the fields is too long' }
+    }
+
+    const pending = await query<{ n: number }[]>(
+        "SELECT COUNT(*) AS n FROM club_registrations WHERE userId = ? AND status = 'PENDING'",
+        [session.userId]
+    )
+    if (Number(pending[0]?.n) > 0) return { error: 'You already have a pending registration' }
 
     try {
-        const registrationId = `reg_${Date.now()}`
+        const registrationId = newId('reg')
 
         await query(
             `INSERT INTO club_registrations 
              (id, fullName, email, phone, militaryId, department, yearLevel, interests, motivation, userId, status, createdAt)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING', NOW())`,
-            [registrationId, fullName, email, phone || null, militaryId, department, yearLevel || null, interests || null, motivation || null, session.userId || null]
+            [registrationId, fullName, email, phone || null, militaryId, department, yearLevel || null, interests || null, motivation || null, session.userId]
         )
 
         revalidatePath('/about')
@@ -39,7 +52,7 @@ export async function submitClubRegistration(formData: FormData) {
 }
 
 export async function getClubRegistrations() {
-    const session = await getSession()
+    const session = await getVerifiedSession()
     if (!session.isLoggedIn || (session.role !== 'STAFF' && session.role !== 'ADMIN')) {
         return []
     }
@@ -57,10 +70,11 @@ export async function getClubRegistrations() {
 }
 
 export async function updateRegistrationStatus(registrationId: string, status: 'APPROVED' | 'REJECTED') {
-    const session = await getSession()
+    const session = await getVerifiedSession()
     if (!session.isLoggedIn || (session.role !== 'STAFF' && session.role !== 'ADMIN')) {
         return { error: 'Not authorized' }
     }
+    if (status !== 'APPROVED' && status !== 'REJECTED') return { error: 'Invalid status' }
 
     try {
         await query(

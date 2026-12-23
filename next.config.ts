@@ -3,7 +3,8 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   experimental: {
     serverActions: {
-      bodySizeLimit: '50mb',
+      // Just above the 25 MB per-file upload limit (src/lib/files.ts).
+      bodySizeLimit: '26mb',
     },
   },
   // Production optimizations
@@ -11,9 +12,7 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   compress: true,
 
-  // Image optimization (if you add external image sources later)
   images: {
-    domains: [],
     formats: ['image/webp'],
   },
 
@@ -42,6 +41,13 @@ const nextConfig: NextConfig = {
           {
             key: 'Strict-Transport-Security',
             value: 'max-age=63072000; includeSubDomains; preload'
+          },
+          {
+            // Conservative policy that cannot break the inline scripts Next.js
+            // emits: no plugins, no <base> hijacking, forms only post here, and
+            // the site cannot be framed by others.
+            key: 'Content-Security-Policy',
+            value: "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
           },
           {
             key: 'Permissions-Policy',

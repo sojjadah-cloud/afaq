@@ -196,7 +196,7 @@
 }
 
 .today .dayNumber {
-    background: var(--gold);
+    background: var(--gold-text);
     color: white;
 }
 
@@ -394,7 +394,7 @@
 }
 
 .agendaMeta i {
-    color: var(--gold);
+    color: var(--gold-text);
     margin-inline-end: 3px;
 }
 

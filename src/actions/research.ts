@@ -1,30 +1,36 @@
 'use server'
 
 import { query } from '@/lib/db'
-import { getSession } from '@/lib/auth'
+import { getVerifiedSession } from '@/lib/session'
+import { formText, isIsoDate, isSafeUrl, newId, tooLong } from '@/lib/validate'
 import { revalidatePath } from 'next/cache'
 import { RowDataPacket } from '@/lib/types'
 
 export async function createResearch(formData: FormData) {
-    const session = await getSession()
+    const session = await getVerifiedSession()
     if (!session.isLoggedIn) return { error: 'Not authenticated' }
     if (session.role !== 'STAFF' && session.role !== 'ADMIN') {
         return { error: 'Not authorized. Only staff and admins can add research.' }
     }
 
-    const title = formData.get('title') as string
-    const abstract = formData.get('abstract') as string
-    const authors = formData.get('authors') as string
-    const category = formData.get('category') as string
-    const publicationDate = formData.get('publicationDate') as string
-    const url = formData.get('url') as string
+    const title = formText(formData, 'title')
+    const abstract = formText(formData, 'abstract')
+    const authors = formText(formData, 'authors')
+    const category = formText(formData, 'category')
+    const publicationDate = formText(formData, 'publicationDate')
+    const url = formText(formData, 'url')
 
     if (!title || !abstract || !authors || !category) {
         return { error: 'Title, abstract, authors, and category are required' }
     }
+    if (tooLong(title, 300) || tooLong(abstract, 10000) || tooLong(authors, 500) || tooLong(category, 100) || tooLong(url, 500)) {
+        return { error: 'One of the fields is too long' }
+    }
+    if (url && !isSafeUrl(url)) return { error: 'The link must be an http(s) address' }
+    if (publicationDate && !isIsoDate(publicationDate)) return { error: 'Please enter a valid publication date' }
 
     try {
-        const researchId = `res_${Date.now()}`
+        const researchId = newId('res')
 
         await query(
             `INSERT INTO research (id, title, abstract, authors, category, publicationDate, url, createdAt, updatedAt)
@@ -41,22 +47,27 @@ export async function createResearch(formData: FormData) {
 }
 
 export async function updateResearch(researchId: string, formData: FormData) {
-    const session = await getSession()
+    const session = await getVerifiedSession()
     if (!session.isLoggedIn) return { error: 'Not authenticated' }
     if (session.role !== 'STAFF' && session.role !== 'ADMIN') {
         return { error: 'Not authorized' }
     }
 
-    const title = formData.get('title') as string
-    const abstract = formData.get('abstract') as string
-    const authors = formData.get('authors') as string
-    const category = formData.get('category') as string
-    const publicationDate = formData.get('publicationDate') as string
-    const url = formData.get('url') as string
+    const title = formText(formData, 'title')
+    const abstract = formText(formData, 'abstract')
+    const authors = formText(formData, 'authors')
+    const category = formText(formData, 'category')
+    const publicationDate = formText(formData, 'publicationDate')
+    const url = formText(formData, 'url')
 
     if (!title || !abstract || !authors || !category) {
         return { error: 'Required fields missing' }
     }
+    if (tooLong(title, 300) || tooLong(abstract, 10000) || tooLong(authors, 500) || tooLong(category, 100) || tooLong(url, 500)) {
+        return { error: 'One of the fields is too long' }
+    }
+    if (url && !isSafeUrl(url)) return { error: 'The link must be an http(s) address' }
+    if (publicationDate && !isIsoDate(publicationDate)) return { error: 'Please enter a valid publication date' }
 
     try {
         await query(
@@ -76,7 +87,7 @@ export async function updateResearch(researchId: string, formData: FormData) {
 }
 
 export async function deleteResearch(researchId: string) {
-    const session = await getSession()
+    const session = await getVerifiedSession()
     if (!session.isLoggedIn) return { error: 'Not authenticated' }
     if (session.role !== 'ADMIN') {
         return { error: 'Only admins can delete research entries' }

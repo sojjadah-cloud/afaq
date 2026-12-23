@@ -21,6 +21,7 @@ function LoginForm() {
         setError('')
         setLoading(true)
         const result = await loginUser(new FormData(e.currentTarget))
+            .catch(() => ({ error: 'Something went wrong. Please try again.', redirectTo: undefined as string | undefined }))
         if (result?.error) {
             setError(t(result.error))
             setLoading(false)

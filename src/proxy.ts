@@ -53,6 +53,7 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-    // Everything except API routes (they check the session themselves) and static assets.
-    matcher: ['/((?!api|_next/static|_next/image|favicon.ico).*)'],
+    // Everything except API routes (they check the session themselves), static
+    // assets and the public news images, which need no session or DB lookup.
+    matcher: ['/((?!api|_next/static|_next/image|images/|favicon.ico|robots.txt).*)'],
 }

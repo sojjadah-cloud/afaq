@@ -6,6 +6,8 @@ import { query } from './db'
 
 export const MAX_UPLOAD_MB = 25
 const MAX_UPLOAD_BYTES = MAX_UPLOAD_MB * 1024 * 1024
+const DAILY_UPLOAD_COUNT = 40
+const DAILY_UPLOAD_BYTES = 250 * 1024 * 1024
 
 export const FORM_EXTENSIONS = ['pdf', 'doc', 'docx']
 export const IMAGE_EXTENSIONS = ['png', 'jpg', 'jpeg', 'gif', 'webp']
@@ -74,11 +76,60 @@ export async function saveUpload(
         return { error: `${label} does not look like a valid .${ext} file` }
     }
 
-    const id = `file_${Date.now()}_${randomBytes(6).toString('hex')}`
+    // A WebP file is a RIFF container with "WEBP" at offset 8; RIFF alone also matches WAV/AVI.
+    if (ext === 'webp' && data.subarray(8, 12).toString('latin1') !== 'WEBP') {
+        return { error: `${label} does not look like a valid .${ext} file` }
+    }
+
+    // Per-user upload budget, so one account cannot fill the database volume.
+    if (opts.userId) {
+        const usage = await query<{ n: number; bytes: number }[]>(
+            "SELECT COUNT(*) AS n, COALESCE(SUM(size), 0) AS bytes FROM files WHERE uploadedById = ? AND createdAt >= datetime(NOW(), '-1 day')",
+            [opts.userId]
+        )
+        if (Number(usage[0]?.n) >= DAILY_UPLOAD_COUNT || Number(usage[0]?.bytes) + data.length > DAILY_UPLOAD_BYTES) {
+            return { error: 'You have reached the daily upload limit. Please try again tomorrow.' }
+        }
+    }
+
+    const id = `file_${randomBytes(12).toString('hex')}`
     const name = cleanName(file.name)
     await query(
         'INSERT INTO files (id, name, mimeType, size, data, uploadedById, createdAt) VALUES (?, ?, ?, ?, ?, ?, NOW())',
         [id, name, MIME[ext], data.length, data, opts.userId || null]
     )
     return { id, url: `/api/files/${id}`, name, isImage: IMAGE_EXTENSIONS.includes(ext) }
+}
+
+// Application forms carry the applicant's personal details, so they are not
+// shown to every member like other project attachments. Older seed rows are named
+// "Project Application Form.docx", new ones "Application Form - <file>".
+export const APPLICATION_FORM_SQL = "name LIKE '%Application Form%'"
+export function isApplicationForm(name: unknown): boolean {
+    return /application form/i.test(String(name ?? ''))
+}
+
+// Who may download a stored file. Images and ordinary attachments stay readable by
+// any signed-in member (they appear on shared pages); an application form only by
+// the uploader, the project owner, its approved members, and staff/admins.
+export async function canReadFile(fileId: string, user: { id: string; role: string }): Promise<boolean> {
+    if (user.role === 'ADMIN' || user.role === 'STAFF') return true
+    const forms = await query<{ projectId: string; createdById: string; uploadedById: string | null }[]>(
+        `SELECT pa.projectId, p.createdById, f.uploadedById
+         FROM project_attachments pa
+         JOIN projects p ON p.id = pa.projectId
+         LEFT JOIN files f ON f.id = ?
+         WHERE pa.url = ? AND pa.${APPLICATION_FORM_SQL}`,
+        [fileId, `/api/files/${fileId}`]
+    )
+    if (forms.length === 0) return true
+    for (const form of forms) {
+        if (form.createdById === user.id || form.uploadedById === user.id) return true
+        const member = await query<unknown[]>(
+            `SELECT 1 FROM project_members WHERE projectId = ? AND userId = ? AND status = 'APPROVED'`,
+            [form.projectId, user.id]
+        )
+        if (member.length > 0) return true
+    }
+    return false
 }

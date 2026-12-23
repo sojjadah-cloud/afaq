@@ -39,7 +39,7 @@ export default async function CoursesPage({ searchParams }: { searchParams: Prom
     return (
         <main className={styles.main}>
             <div className={styles.header}>
-                <h2>{t('Courses & Workshops')}</h2>
+                <h1>{t('Courses & Workshops')}</h1>
                 <p>{t('Recorded courses and workshops grouped by field. Open one to read the overview and watch the video.')}</p>
                 {canManage && (
                     <div className={styles.headerActions}>

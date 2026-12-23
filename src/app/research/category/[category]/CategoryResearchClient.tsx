@@ -5,6 +5,7 @@ import Link from 'next/link'
 import styles from '../../page.module.css'
 import { deleteResearch } from '@/actions/research'
 import { useT, useFormatDay } from '@/i18n/client'
+import { notify } from '@/components/Toast'
 
 interface Research {
     id: string
@@ -44,7 +45,7 @@ export default function CategoryResearchClient({ category, items, userRole, isLo
 
         const result = await deleteResearch(id)
         if (result.error) {
-            alert(t(result.error))
+            notify.error(t(result.error))
         } else {
             router.refresh()
         }
@@ -57,9 +58,9 @@ export default function CategoryResearchClient({ category, items, userRole, isLo
             </Link>
 
             <div className={styles.header}>
-                <h2>
+                <h1>
                     <i className={`fa-solid ${CATEGORY_META[category]?.icon || 'fa-folder'}`} aria-hidden="true"></i> {t(category)}
-                </h2>
+                </h1>
                 <p>{t(CATEGORY_META[category]?.desc || 'Research entries in this category')}</p>
             </div>
 

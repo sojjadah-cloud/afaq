@@ -75,7 +75,7 @@
 }
 
 .header h3 i {
-    color: var(--gold);
+    color: var(--gold-text);
 }
 
 .close {
@@ -172,7 +172,7 @@
 }
 
 .submit {
-    background: var(--gold);
+    background: var(--gold-text);
     color: white;
 }
 

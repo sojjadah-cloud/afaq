@@ -6,6 +6,7 @@ import {
     exportEventsCSV, exportProjectsCSV, exportUsersCSV,
 } from '@/actions/export'
 import { useT } from '@/i18n/client'
+import { notify } from '@/components/Toast'
 
 const EXPORTS = {
     projects: exportProjectsCSV,
@@ -25,7 +26,7 @@ export default function ExportButton({ kind, label = 'Export CSV' }: { kind: key
         const result = await EXPORTS[kind]().catch(() => ({ error: 'Something went wrong. Please try again.' }))
         setBusy(false)
         if ('error' in result && result.error) {
-            alert(t(result.error))
+            notify.error(t(result.error))
             return
         }
         if (!('csv' in result) || !result.csv) return

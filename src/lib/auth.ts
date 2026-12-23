@@ -3,6 +3,7 @@ import { cookies } from 'next/headers'
 import { randomBytes } from 'crypto'
 import fs from 'fs'
 import path from 'path'
+import { databasePath } from './db'
 
 export const SESSION_COOKIE = 'afaq_session'
 
@@ -29,8 +30,12 @@ function sessionSecret(): string {
         return cachedSecret
     }
 
-    const dbPath = process.env.DATABASE_URL || path.join(process.cwd(), 'data', 'afaq.db')
-    const dir = path.dirname(dbPath)
+    if (process.env.NODE_ENV === 'production') {
+        // Without a fixed secret every redeploy (or every replica) gets a new one,
+        // which signs everybody out; on an ephemeral disk it is lost entirely.
+        console.warn('⚠️ SESSION_SECRET is not set (or shorter than 32 characters); using a generated secret stored next to the database.')
+    }
+    const dir = path.dirname(databasePath())
     const file = path.join(dir, '.session-secret')
     fs.mkdirSync(dir, { recursive: true })
     try {

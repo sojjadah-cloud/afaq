@@ -3,7 +3,7 @@
 import bcrypt from 'bcrypt'
 import { randomBytes } from 'crypto'
 import { revalidatePath } from 'next/cache'
-import { query } from '@/lib/db'
+import { query, transaction } from '@/lib/db'
 import { getSession } from '@/lib/auth'
 import { getActiveUser } from '@/lib/session'
 import { RowDataPacket } from '@/lib/types'
@@ -285,16 +285,21 @@ export async function deleteProject(projectId: string) {
     const rows = await query<RowDataPacket[]>('SELECT title FROM projects WHERE id = ?', [projectId])
     if (!rows[0]) return { error: 'Project not found' }
 
-    const attachments = await query<RowDataPacket[]>('SELECT url FROM project_attachments WHERE projectId = ?', [projectId])
-    for (const a of attachments) {
-        const match = String(a.url).match(/^\/api\/files\/([\w-]+)$/)
-        if (match) await query('DELETE FROM files WHERE id = ?', [match[1]])
-    }
-    await query('DELETE FROM project_attachments WHERE projectId = ?', [projectId])
-    await query('DELETE FROM project_members WHERE projectId = ?', [projectId])
-    await query('DELETE FROM projects WHERE id = ?', [projectId])
+    // The project and everything that belongs to it go together, so a failure
+    // halfway can no longer leave orphaned members, files or activity rows.
+    transaction(tx => {
+        const attachments = tx.all<{ url: string }>('SELECT url FROM project_attachments WHERE projectId = ?', [projectId])
+        for (const a of attachments) {
+            const match = String(a.url).match(/^\/api\/files\/([\w-]+)$/)
+            if (match) tx.run('DELETE FROM files WHERE id = ?', [match[1]])
+        }
+        tx.run('DELETE FROM project_attachments WHERE projectId = ?', [projectId])
+        tx.run('DELETE FROM project_members WHERE projectId = ?', [projectId])
+        tx.run('DELETE FROM project_updates WHERE projectId = ?', [projectId])
+        tx.run('DELETE FROM projects WHERE id = ?', [projectId])
+    })
     await audit(admin.id, 'PROJECT_DELETED', 'projects', projectId, { title: rows[0].title })
 
-    revalidatePath('/projects')
+    for (const p of ['/projects', '/projects/start', '/projects/development', '/projects/completed', '/admin/projects']) revalidatePath(p)
     return { success: true }
 }

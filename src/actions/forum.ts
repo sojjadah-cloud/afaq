@@ -1,8 +1,9 @@
 'use server'
 
-import { query } from '@/lib/db'
+import { query, transaction } from '@/lib/db'
 import { createNotification } from '@/lib/notify'
-import { getSession } from '@/lib/auth'
+import { getVerifiedSession } from '@/lib/session'
+import { formText, newId } from '@/lib/validate'
 import { revalidatePath } from 'next/cache'
 import { RowDataPacket } from '@/lib/types'
 
@@ -26,13 +27,16 @@ export async function getForumCategories() {
 
 // ============== FORUM POSTS/TOPICS ==============
 
+const MAX_POST_LENGTH = 20000
+
 export async function createForumTopic(formData: FormData) {
-    const session = await getSession()
+    const session = await getVerifiedSession()
     if (!session.isLoggedIn) return { error: 'Not authenticated' }
 
-    const title = formData.get('title') as string
-    const content = formData.get('content') as string
-    const categoryId = formData.get('categoryId') as string
+    const title = formText(formData, 'title')
+    const content = formText(formData, 'content')
+    const categoryId = formText(formData, 'categoryId')
+    const isStaff = session.role === 'ADMIN' || session.role === 'STAFF'
 
     if (!title || !content || !categoryId) {
         return { error: 'Title, content, and category are required' }
@@ -41,9 +45,18 @@ export async function createForumTopic(formData: FormData) {
     if (title.length > 200) {
         return { error: 'Title must be less than 200 characters' }
     }
+    if (content.length > MAX_POST_LENGTH) {
+        return { error: 'Please keep your post under 20000 characters' }
+    }
+    // Only staff can post official announcements.
+    if (categoryId === 'cat_announcements' && !isStaff) {
+        return { error: 'Only staff can post in Announcements' }
+    }
+    const category = await query<RowDataPacket[]>('SELECT id FROM forum_categories WHERE id = ?', [categoryId])
+    if (!category[0]) return { error: 'Category not found' }
 
     try {
-        const postId = `post_${Date.now()}`
+        const postId = newId('post')
 
         await query(
             `INSERT INTO forum_posts (id, title, content, categoryId, authorId, createdAt, updatedAt)
@@ -52,24 +65,15 @@ export async function createForumTopic(formData: FormData) {
         )
 
         // @everyone - If admin posts in announcements, notify all users
-        if (categoryId === 'cat_announcements' && (session.role === 'ADMIN' || session.role === 'STAFF')) {
+        if (categoryId === 'cat_announcements' && isStaff) {
             try {
-                // Get all users except the poster
-                const allUsers = await query<RowDataPacket[]>(
-                    'SELECT id FROM users WHERE id != ?',
-                    [session.userId]
-                )
-
-                // Send notification to everyone
-                for (const user of allUsers) {
-                    await createNotification(
-                        user.id,
-                        'ANNOUNCEMENT',
-                        '📢 New Announcement',
-                        `${title.slice(0, 60)}...`,
-                        `/forums/topic/${postId}`
-                    )
-                }
+                // One statement in one transaction instead of one commit per user.
+                transaction(tx => tx.run(
+                    `INSERT INTO notifications (id, userId, type, title, message, link, isRead, createdAt)
+                     SELECT 'notif_' || lower(hex(randomblob(12))), id, 'ANNOUNCEMENT', ?, ?, ?, 0, NOW()
+                     FROM users WHERE id != ? AND isActive = 1`,
+                    ['📢 New Announcement', `${title.slice(0, 60)}...`, `/forums/topic/${postId}`, session.userId]
+                ))
             } catch (notifError) {
                 console.error('Failed to send @everyone notifications:', notifError)
             }
@@ -146,35 +150,39 @@ export async function getForumTopic(topicId: string) {
 }
 
 export async function createForumReply(topicId: string, formData: FormData) {
-    const session = await getSession()
+    const session = await getVerifiedSession()
     if (!session.isLoggedIn) return { error: 'Not authenticated' }
 
-    const content = formData.get('content') as string
-    const replyToId = formData.get('replyToId') as string | null // For nested replies
+    const content = formText(formData, 'content')
+    const replyToId = formText(formData, 'replyToId') || null // For nested replies
 
     if (!content) {
         return { error: 'Reply content is required' }
+    }
+    if (content.length > MAX_POST_LENGTH) {
+        return { error: 'Please keep your reply under 20000 characters' }
     }
 
     try {
         // Get the topic's categoryId, authorId, and title
         const topic = await query<RowDataPacket[]>(
-            'SELECT categoryId, authorId, title FROM forum_posts WHERE id = ?',
+            'SELECT categoryId, authorId, title FROM forum_posts WHERE id = ? AND parentId IS NULL',
             [topicId]
         )
 
         if (!topic[0]) return { error: 'Topic not found' }
 
-        const replyId = `reply_${Date.now()}`
+        const replyId = newId('reply')
 
         // Get reply-to post info if this is a nested reply
         let replyToAuthorId: string | null = null
         let replyToContent: string | null = null
         if (replyToId) {
             const replyToPost = await query<RowDataPacket[]>(
-                'SELECT authorId, content FROM forum_posts WHERE id = ?',
-                [replyToId]
+                'SELECT authorId, content FROM forum_posts WHERE id = ? AND (id = ? OR parentId = ?)',
+                [replyToId, topicId, topicId]
             )
+            if (!replyToPost[0]) return { error: 'The message you are replying to is not in this topic' }
             if (replyToPost[0]) {
                 replyToAuthorId = replyToPost[0].authorId
                 replyToContent = replyToPost[0].content
@@ -262,7 +270,7 @@ export async function createForumReply(topicId: string, formData: FormData) {
 }
 
 export async function deleteForumPost(postId: string) {
-    const session = await getSession()
+    const session = await getVerifiedSession()
     if (!session.isLoggedIn) return { error: 'Not authenticated' }
 
     try {
@@ -292,7 +300,7 @@ export async function deleteForumPost(postId: string) {
 // ============== MUTE SETTINGS ==============
 
 export async function getMuteSettings(topicId: string) {
-    const session = await getSession()
+    const session = await getVerifiedSession()
     if (!session.isLoggedIn) return null
 
     try {
@@ -309,7 +317,7 @@ export async function getMuteSettings(topicId: string) {
 }
 
 export async function updateMuteSettings(topicId: string, setting: string, value: boolean) {
-    const session = await getSession()
+    const session = await getVerifiedSession()
     if (!session.isLoggedIn) return { error: 'Not authenticated' }
 
     const validSettings = ['muteTopicReplies', 'muteThreadReplies', 'muteQuoteReplies']

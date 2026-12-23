@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { cancelMyBooking } from '@/actions/student'
 import { useT } from '@/i18n/client'
+import { notify } from '@/components/Toast'
 
 export default function CancelBookingButton({ bookingId, label }: { bookingId: string; label: string }) {
     const router = useRouter()
@@ -15,7 +16,7 @@ export default function CancelBookingButton({ bookingId, label }: { bookingId: s
         setBusy(true)
         const result = await cancelMyBooking(bookingId).catch(() => ({ error: 'Something went wrong. Please try again.' }))
         setBusy(false)
-        if ('error' in result && result.error) alert(t(result.error))
+        if ('error' in result && result.error) notify.error(t(result.error))
         else router.refresh()
     }
 

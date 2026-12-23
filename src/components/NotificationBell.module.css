@@ -9,8 +9,8 @@
     background: rgba(255, 255, 255, 0.1);
     border: none;
     color: white;
-    width: 40px;
-    height: 40px;
+    width: 44px;
+    height: 44px;
     border-radius: 50%;
     cursor: pointer;
     display: flex;
@@ -159,7 +159,7 @@
 }
 
 .notifTime {
-    color: #94a3b8;
+    color: var(--muted);
     font-size: 0.75rem;
 }
 
@@ -176,7 +176,7 @@
 .empty {
     padding: 3rem;
     text-align: center;
-    color: #94a3b8;
+    color: var(--muted);
 }
 
 .empty i {
@@ -197,9 +197,15 @@
     }
 }
 
+/* On phones the bell is not at the screen edge, so anchoring the panel to it
+   pushed it off-screen. Pin it to the viewport instead. */
 @media (max-width: 480px) {
     .dropdown {
-        width: 300px;
-        inset-inline-end: -50px;
+        position: fixed;
+        top: 4.5rem;
+        inset-inline: 0.75rem;
+        width: auto;
+        max-height: calc(100dvh - 6rem);
+        overflow-y: auto;
     }
 }

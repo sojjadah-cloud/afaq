@@ -1,13 +1,15 @@
 'use client'
 
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useShowMore } from '@/components/ShowMore'
 import styles from '../admin.module.css'
 import { approveBooking, rejectBooking, cancelBooking, completeBooking } from '@/actions/bookings'
 import AdminNav from '@/components/AdminNav'
 import ExportButton from '@/components/ExportButton'
 import { useT, useLang } from '@/i18n/client'
 import { formatDay, Lang } from '@/i18n/core'
+import { notify } from '@/components/Toast'
 
 interface Booking {
     id: string
@@ -61,11 +63,13 @@ export default function BookingsClient({ initialBookings, today }: BookingsClien
     const isOverdue = (b: Booking) => b.isBorrow && b.status === 'APPROVED' && !!b.returnDate && b.returnDate < today
     const overdueCount = initialBookings.filter(isOverdue).length
 
-    const filteredBookings = filter === 'all'
+    // Memoised so the list keeps its identity between renders (useShowMore restarts on a new list).
+    const filteredBookings = useMemo(() => filter === 'all'
         ? initialBookings
         : filter === 'OVERDUE'
-            ? initialBookings.filter(isOverdue)
-            : initialBookings.filter(b => b.status === filter)
+            ? initialBookings.filter(b => b.isBorrow && b.status === 'APPROVED' && !!b.returnDate && b.returnDate < today)
+            : initialBookings.filter(b => b.status === filter), [filter, initialBookings, today])
+    const { shown: shownBookings, more } = useShowMore(filteredBookings)
 
     const handleAction = async (action: 'approve' | 'reject' | 'cancel', booking: Booking) => {
         if (action === 'cancel' && !confirm(t("Cancel {name}'s booking for {item}?", { name: booking.userName, item: booking.labName }))) return
@@ -73,7 +77,7 @@ export default function BookingsClient({ initialBookings, today }: BookingsClien
         const run = action === 'approve' ? approveBooking : action === 'reject' ? rejectBooking : cancelBooking
         const result = await run(booking.id).catch(() => ({ error: 'Something went wrong. Please try again.' }))
         setLoading(null)
-        if ('error' in result && result.error) alert(t(result.error))
+        if ('error' in result && result.error) notify.error(t(result.error))
         router.refresh()
     }
 
@@ -100,7 +104,7 @@ export default function BookingsClient({ initialBookings, today }: BookingsClien
     return (
         <main className={styles.main}>
             <div className={styles.header}>
-                <h2>{t('Booking Management')}</h2>
+                <h1>{t('Booking Management')}</h1>
                 <p>{t('Review requests, track borrowed items and record returns')}</p>
             </div>
 
@@ -156,7 +160,7 @@ export default function BookingsClient({ initialBookings, today }: BookingsClien
                                     </td>
                                 </tr>
                             ) : (
-                                filteredBookings.map(booking => (
+                                shownBookings.map(booking => (
                                     <tr key={booking.id}>
                                         <td>
                                             <strong>{booking.labName}</strong>
@@ -245,6 +249,7 @@ export default function BookingsClient({ initialBookings, today }: BookingsClien
                         </tbody>
                     </table>
                 </div>
+                {more}
             </div>
 
             {completing && (

@@ -5,6 +5,7 @@ import Nav from '@/components/Nav'
 import Footer from '@/components/Footer'
 import SiteChrome from '@/components/SiteChrome'
 import { ToastProvider } from '@/components/Toast'
+import DialogManager from '@/components/DialogManager'
 import { I18nProvider } from '@/i18n/client'
 import { getT } from '@/i18n/server'
 import { dirOf } from '@/i18n/core'
@@ -23,7 +24,7 @@ export default async function RootLayout({
 }: {
     children: React.ReactNode
 }) {
-    const { lang } = await getT()
+    const { lang, t } = await getT()
 
     return (
         <html lang={lang} dir={dirOf(lang)}>
@@ -34,8 +35,10 @@ export default async function RootLayout({
                 />
             </head>
             <body>
+                <a href="#content" className="skip-link">{t('Skip to main content')}</a>
                 <I18nProvider lang={lang}>
                     <ToastProvider>
+                        <DialogManager />
                         <SiteChrome header={<Header />} nav={<Nav />} footer={<Footer />}>
                             {children}
                         </SiteChrome>

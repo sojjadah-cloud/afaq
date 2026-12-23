@@ -17,7 +17,8 @@
     box-shadow: var(--shadow);
 }
 
-.header h2 {
+.header h2,
+.header h1 {
     font-size: clamp(1.7rem, 4vw, 2.5rem);
     color: var(--gold-dark);
     margin-bottom: 0.75rem;
@@ -70,7 +71,7 @@
 }
 
 .primaryBtn {
-    background: var(--gold);
+    background: var(--gold-text);
     color: white;
 }
 
@@ -133,7 +134,7 @@
 }
 
 .filterActive {
-    background: var(--gold);
+    background: var(--gold-text);
     border-color: var(--gold);
     color: white;
 }
@@ -225,7 +226,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    color: #94a3b8;
+    color: var(--muted);
     font-size: 2.25rem;
 }
 
@@ -314,7 +315,7 @@
 .empty i {
     display: block;
     font-size: 2rem;
-    color: #cbd5e1;
+    color: var(--muted);
     margin-bottom: 0.75rem;
 }
 

@@ -31,7 +31,7 @@
 }
 
 .backLink:hover {
-    color: var(--gold);
+    color: var(--gold-text);
 }
 
 .titleSection {
@@ -89,7 +89,7 @@
 }
 
 .metaItem i {
-    color: var(--gold);
+    color: var(--gold-text);
 }
 
 .grid {
@@ -133,7 +133,7 @@
     display: block;
     width: 6px;
     height: 24px;
-    background: var(--gold);
+    background: var(--gold-text);
     border-radius: 3px;
 }
 
@@ -269,7 +269,7 @@
 
 .joinBtn:disabled {
     background: #e2e8f0;
-    color: #a0aec0;
+    color: var(--muted);
     cursor: not-allowed;
     box-shadow: none;
 }
@@ -342,7 +342,7 @@
     background: transparent;
     border: none;
     font-size: 1.5rem;
-    color: #a0aec0;
+    color: var(--muted);
     cursor: pointer;
     width: 36px;
     height: 36px;
@@ -590,6 +590,7 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 0.5rem;
     background: white;
     padding: 0.75rem 1rem;
     border-radius: 8px;
@@ -603,9 +604,11 @@
     font-weight: 600;
 }
 
-.approveBtn {
-    width: 32px;
-    height: 32px;
+.approveBtn,
+.declineBtn {
+    flex-shrink: 0;
+    width: 44px;
+    height: 44px;
     border-radius: 50%;
     border: none;
     background: #e6fffa;
@@ -619,6 +622,17 @@
 
 .approveBtn:hover {
     background: #38b2ac;
+    color: white;
+    transform: scale(1.1);
+}
+
+.declineBtn {
+    background: #fff1f0;
+    color: #b42318;
+}
+
+.declineBtn:hover {
+    background: #b42318;
     color: white;
     transform: scale(1.1);
 }
@@ -680,11 +694,11 @@
 
 .fileLink i:last-child {
     font-size: 0.95rem;
-    color: #94a3b8;
+    color: var(--muted);
 }
 
 .fileLink:hover {
-    color: var(--gold);
+    color: var(--gold-text);
 }
 
 /* Team Member Styles (Restored) */
@@ -701,7 +715,7 @@
 }
 
 .empty {
-    color: #a0aec0;
+    color: var(--muted);
     font-style: italic;
     font-size: 0.95rem;
     padding: 0.5rem 0;
@@ -874,7 +888,7 @@
     padding: 0.6rem 1.2rem;
     border: none;
     border-radius: 10px;
-    background: var(--gold);
+    background: var(--gold-text);
     color: white;
     font: inherit;
     font-weight: 700;
@@ -961,7 +975,7 @@
 }
 
 .timelineHead time {
-    color: #94a3b8;
+    color: var(--muted);
     font-size: 0.8rem;
 }
 
@@ -1006,4 +1020,9 @@
     background: #fffbef;
     border-color: var(--gold);
     color: var(--gold-dark);
+}
+
+.pendingItem .pendingName {
+    flex: 1;
+    min-width: 0;
 }
