@@ -1237,3 +1237,34 @@
     gap: 0.5rem;
     margin-bottom: 1rem;
 }
+
+.pager {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-top: 1rem;
+}
+
+.pagerLink {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 44px;
+    padding: 0.5rem 1.25rem;
+    border: 1px solid var(--gold-text);
+    border-radius: 999px;
+    color: var(--gold-text);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.pagerLink:hover {
+    background: var(--gold-text);
+    color: white;
+}
+
+.pagerInfo {
+    color: var(--muted);
+    font-size: 0.9rem;
+}

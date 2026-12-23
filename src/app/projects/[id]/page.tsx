@@ -14,6 +14,7 @@ import { getT } from '@/i18n/server'
 import { formatDay } from '@/i18n/core'
 import { localize, localizeRow } from '@/lib/localized'
 import { recordTitle } from '@/lib/metadata'
+import { isApplicationForm } from '@/lib/files'
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
     const { id } = await params
@@ -137,6 +138,9 @@ export default async function ProjectDetails({
 
     const isStaff = session.role === 'ADMIN' || session.role === 'STAFF'
     const isApprovedMember = isOwner || members.some(m => m.userId === session.userId && m.status === 'APPROVED')
+    // The application form holds the applicant's personal details: team and staff only
+    // (the file route enforces the same rule).
+    const visibleAttachments = isApprovedMember || isStaff ? attachments : attachments.filter(att => !isApplicationForm(att.name))
     const supervisorRows = project.supervisorId
         ? await query<RowDataPacket[]>(
             'SELECT COALESCE(sp.fullName, u.militaryId) as name, sp.fullNameAr as nameAr FROM users u LEFT JOIN student_profiles sp ON sp.userId = u.id WHERE u.id = ?',
@@ -210,11 +214,11 @@ export default async function ProjectDetails({
                         </div>
                     </section>
 
-                    {attachments.length > 0 && (
+                    {visibleAttachments.length > 0 && (
                         <section className={styles.section}>
                             <h2>{t('Attachments')}</h2>
                             <div className={styles.attachmentList}>
-                                {attachments.map(att => (
+                                {visibleAttachments.map(att => (
                                     <div key={att.id} className={styles.attachmentItem}>
                                         {att.type === 'IMAGE' ? (
                                             <div className={styles.imageWrapper}>

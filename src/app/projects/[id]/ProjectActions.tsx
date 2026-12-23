@@ -1,7 +1,7 @@
 'use client'
 
 import {
-    joinProject, editProject, addAttachment, approveMember,
+    joinProject, editProject, addAttachment, approveMember, declineMember,
     requestApproval, requestCompletion, transferOwnership
 } from '@/actions/projects'
 import { deleteProject } from '@/actions/admin'
@@ -80,6 +80,13 @@ export default function ProjectActions({
     async function handleApprove(userId: string) {
         const result: { error?: string } = await approveMember(projectId, userId).catch(() => ({ error: 'Something went wrong. Please try again.' }))
         if (result?.error) notify.error(t(result.error))
+        router.refresh()
+    }
+
+    async function handleDecline(userId: string, name: string) {
+        if (!confirm(t('Decline the request from {name}?', { name }))) return
+        const result: { error?: string } = await declineMember(projectId, userId).catch(() => ({ error: 'Something went wrong. Please try again.' }))
+        if (result?.error) notify.error(t(result.error)); else notify.info(t('Request declined'))
         router.refresh()
     }
 
@@ -425,6 +432,14 @@ export default function ProjectActions({
                                             aria-label={t('Approve {name}', { name: m.fullName || m.militaryId })}
                                         >
                                             <i className="fa-solid fa-check" aria-hidden="true"></i>
+                                        </button>
+                                        <button
+                                            onClick={() => handleDecline(m.userId, m.fullName || m.militaryId)}
+                                            className={styles.declineBtn}
+                                            title={t('Decline')}
+                                            aria-label={t('Decline {name}', { name: m.fullName || m.militaryId })}
+                                        >
+                                            <i className="fa-solid fa-xmark" aria-hidden="true"></i>
                                         </button>
                                     </div>
                                 ))}

@@ -7,6 +7,7 @@ import ExportButton from '@/components/ExportButton'
 import { createUserAccount, resetUserPassword, setUserActive, updateUserRole } from '@/actions/admin'
 import { useT } from '@/i18n/client'
 import { notify } from '@/components/Toast'
+import { useShowMore } from '@/components/ShowMore'
 
 export interface AdminUserRow {
     id: string
@@ -48,6 +49,7 @@ export default function UsersClient({ users, currentUserId, departments, program
             (!q || [u.fullName, u.militaryId, u.email, u.department].some(v => v.toLowerCase().includes(q)))
         )
     }, [users, search, roleFilter, statusFilter])
+    const { shown: shownUsers, more } = useShowMore(visible)
 
     const counts = {
         ALL: users.length,
@@ -168,7 +170,7 @@ export default function UsersClient({ users, currentUserId, departments, program
                         <tbody>
                             {visible.length === 0 ? (
                                 <tr><td colSpan={6} style={{ textAlign: 'center', padding: '2rem', color: '#64748b' }}>{t('No users match your filters.')}</td></tr>
-                            ) : visible.map(u => {
+                            ) : shownUsers.map(u => {
                                 const self = u.id === currentUserId
                                 return (
                                     <tr key={u.id} style={{ opacity: u.isActive ? 1 : 0.6 }}>
@@ -220,6 +222,7 @@ export default function UsersClient({ users, currentUserId, departments, program
                         </tbody>
                     </table>
                 </div>
+                {more}
             </div>
 
             {showCreate && (

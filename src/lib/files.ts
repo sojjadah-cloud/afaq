@@ -100,3 +100,36 @@ export async function saveUpload(
     )
     return { id, url: `/api/files/${id}`, name, isImage: IMAGE_EXTENSIONS.includes(ext) }
 }
+
+// Application forms carry the applicant's personal details, so they are not
+// shown to every member like other project attachments. Older seed rows are named
+// "Project Application Form.docx", new ones "Application Form - <file>".
+export const APPLICATION_FORM_SQL = "name LIKE '%Application Form%'"
+export function isApplicationForm(name: unknown): boolean {
+    return /application form/i.test(String(name ?? ''))
+}
+
+// Who may download a stored file. Images and ordinary attachments stay readable by
+// any signed-in member (they appear on shared pages); an application form only by
+// the uploader, the project owner, its approved members, and staff/admins.
+export async function canReadFile(fileId: string, user: { id: string; role: string }): Promise<boolean> {
+    if (user.role === 'ADMIN' || user.role === 'STAFF') return true
+    const forms = await query<{ projectId: string; createdById: string; uploadedById: string | null }[]>(
+        `SELECT pa.projectId, p.createdById, f.uploadedById
+         FROM project_attachments pa
+         JOIN projects p ON p.id = pa.projectId
+         LEFT JOIN files f ON f.id = ?
+         WHERE pa.url = ? AND pa.${APPLICATION_FORM_SQL}`,
+        [fileId, `/api/files/${fileId}`]
+    )
+    if (forms.length === 0) return true
+    for (const form of forms) {
+        if (form.createdById === user.id || form.uploadedById === user.id) return true
+        const member = await query<unknown[]>(
+            `SELECT 1 FROM project_members WHERE projectId = ? AND userId = ? AND status = 'APPROVED'`,
+            [form.projectId, user.id]
+        )
+        if (member.length > 0) return true
+    }
+    return false
+}

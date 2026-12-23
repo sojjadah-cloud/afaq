@@ -12,12 +12,18 @@ export const generateMetadata = () => pageTitle('Audit Log')
 
 export const dynamic = 'force-dynamic'
 
-export default async function AuditLogPage() {
+const PAGE_SIZE = 50
+
+export default async function AuditLogPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
     const session = await getSession()
     if (session.role !== 'ADMIN') redirect('/staff')
     const { t, lang } = await getT()
 
-    const logs = await getAuditLogs(100)
+    const page = Math.max(1, Math.trunc(Number((await searchParams).page)) || 1)
+    // One extra row tells us whether an older page exists without a COUNT query.
+    const rows = await getAuditLogs(PAGE_SIZE + 1, (page - 1) * PAGE_SIZE)
+    const hasOlder = rows.length > PAGE_SIZE
+    const logs = rows.slice(0, PAGE_SIZE)
 
     const formatDate = (date: string) => {
         return new Date(String(date).replace(' ', 'T')).toLocaleString(localeOf(lang), {
@@ -100,6 +106,21 @@ export default async function AuditLogPage() {
                         </tbody>
                     </table>
                 </div>
+                {(page > 1 || hasOlder) && (
+                    <nav className={styles.pager} aria-label={t('Audit log pages')}>
+                        {page > 1 ? (
+                            <Link href={page === 2 ? '/admin/audit' : `/admin/audit?page=${page - 1}`} className={styles.pagerLink} rel="prev">
+                                <i className="fa fa-arrow-left" aria-hidden="true"></i> {t('Newer')}
+                            </Link>
+                        ) : <span />}
+                        <span className={styles.pagerInfo}>{t('Page {n}', { n: page })}</span>
+                        {hasOlder ? (
+                            <Link href={`/admin/audit?page=${page + 1}`} className={styles.pagerLink} rel="next">
+                                {t('Older')} <i className="fa fa-arrow-right" aria-hidden="true"></i>
+                            </Link>
+                        ) : <span />}
+                    </nav>
+                )}
             </div>
         </main>
     )

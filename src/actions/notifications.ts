@@ -77,7 +77,7 @@ export async function markAllAsRead() {
 // Audit rows are written by the actions themselves on the server. There is
 // deliberately no exported action that writes arbitrary audit entries.
 
-export async function getAuditLogs(limit: number = 50) {
+export async function getAuditLogs(limit: number = 50, offset: number = 0) {
     const session = await getVerifiedSession()
     if (!session.isLoggedIn || session.role !== 'ADMIN') {
         return []
@@ -93,8 +93,8 @@ export async function getAuditLogs(limit: number = 50) {
             LEFT JOIN users u ON al.userId = u.id
             LEFT JOIN student_profiles sp ON u.id = sp.userId
             ORDER BY al.createdAt DESC
-            LIMIT ?
-        `, [Math.min(Math.max(Math.trunc(Number(limit)) || 50, 1), 500)])
+            LIMIT ? OFFSET ?
+        `, [Math.min(Math.max(Math.trunc(Number(limit)) || 50, 1), 500), Math.max(Math.trunc(Number(offset)) || 0, 0)])
         return logs
     } catch (error) {
         console.error('Get audit logs error:', error)

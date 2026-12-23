@@ -590,6 +590,7 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 0.5rem;
     background: white;
     padding: 0.75rem 1rem;
     border-radius: 8px;
@@ -603,9 +604,11 @@
     font-weight: 600;
 }
 
-.approveBtn {
-    width: 32px;
-    height: 32px;
+.approveBtn,
+.declineBtn {
+    flex-shrink: 0;
+    width: 44px;
+    height: 44px;
     border-radius: 50%;
     border: none;
     background: #e6fffa;
@@ -619,6 +622,17 @@
 
 .approveBtn:hover {
     background: #38b2ac;
+    color: white;
+    transform: scale(1.1);
+}
+
+.declineBtn {
+    background: #fff1f0;
+    color: #b42318;
+}
+
+.declineBtn:hover {
+    background: #b42318;
     color: white;
     transform: scale(1.1);
 }
@@ -1006,4 +1020,9 @@
     background: #fffbef;
     border-color: var(--gold);
     color: var(--gold-dark);
+}
+
+.pendingItem .pendingName {
+    flex: 1;
+    min-width: 0;
 }

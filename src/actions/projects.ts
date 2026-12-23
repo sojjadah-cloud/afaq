@@ -138,14 +138,43 @@ export async function approveMember(projectId: string, userId: string) {
     }
 
     try {
-        await query(
-            'UPDATE project_members SET status = \'APPROVED\' WHERE projectId = ? AND userId = ?',
+        const changed = transaction(tx => tx.run(
+            `UPDATE project_members SET status = 'APPROVED' WHERE projectId = ? AND userId = ? AND status = 'PENDING'`,
             [projectId, userId]
-        )
+        ))
+        if (changed === 0) return { error: 'This request is no longer pending' }
+        await createNotification(userId, 'PROJECT_JOIN_APPROVED', 'Join request approved',
+            'You are now a member of the project.', `/projects/${projectId}`)
         revalidatePath(`/projects/${projectId}`)
         return { success: true }
     } catch (error) {
         return { error: 'Failed to approve member' }
+    }
+}
+
+// The owner can turn down a pending request. The request row is removed, so the
+// student is told and may ask again later; approved members are never touched here.
+export async function declineMember(projectId: string, userId: string) {
+    const session = await getVerifiedSession()
+    if (!session.isLoggedIn) return { error: 'Not authenticated' }
+    const project = await query<RowDataPacket[]>('SELECT createdById FROM projects WHERE id = ?', [projectId])
+    if (!project[0] || project[0].createdById !== session.userId) {
+        return { error: 'Not authorized' }
+    }
+
+    try {
+        const changed = transaction(tx => tx.run(
+            `DELETE FROM project_members WHERE projectId = ? AND userId = ? AND status = 'PENDING'`,
+            [projectId, userId]
+        ))
+        if (changed === 0) return { error: 'This request is no longer pending' }
+        await createNotification(userId, 'PROJECT_JOIN_DECLINED', 'Join request declined',
+            'The project owner did not accept your request to join.', `/projects/${projectId}`)
+        revalidatePath(`/projects/${projectId}`)
+        return { success: true }
+    } catch (error) {
+        console.error('Decline member error:', error)
+        return { error: 'Failed to decline request' }
     }
 }
 
